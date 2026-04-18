@@ -1,3 +1,5 @@
+from decimal import Decimal
+
 from django.core.exceptions import ValidationError
 from django.db import models
 
@@ -64,10 +66,12 @@ class Bill(models.Model):
         return f'Bill #{self.bill_id} - {customer}'
 
     def update_total(self):
-        subtotal = self.details.aggregate(total=models.Sum('line_total'))['total'] or 0
-        vat_amount = subtotal * (self.vat_percentage / 100)
-        total = subtotal + vat_amount - self.discount_amount
-        self.total_amount = max(total, 0)
+        subtotal = self.details.aggregate(total=models.Sum('line_total'))['total'] or Decimal('0')
+        vat_pct = Decimal(str(self.vat_percentage))
+        discount = Decimal(str(self.discount_amount))
+        vat_amount = subtotal * vat_pct / Decimal('100')
+        total = subtotal + vat_amount - discount
+        self.total_amount = max(total, Decimal('0'))
         self.save(update_fields=['total_amount'])
 
 

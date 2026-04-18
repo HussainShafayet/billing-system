@@ -220,16 +220,19 @@ def reports_page(request):
     ).order_by('-total_revenue')[:10]
 
     customer_sales = Bill.objects.filter(
-        id__in=bills.values('id')
+        bill_id__in=bills.values('bill_id')
     ).values('customer_name').annotate(
         total_spent=Sum('total_amount'),
-        bill_count=Count('id')
+        bill_count=Count('bill_id')
     ).order_by('-total_spent')[:10]
+
+    avg_bill = (total_sales / total_bills) if total_bills else 0
 
     return render(request, 'billing/reports.html', {
         'page_name': 'reports',
         'total_sales': total_sales,
         'total_bills': total_bills,
+        'avg_bill': avg_bill,
         'top_products': top_products,
         'customer_sales': customer_sales,
         'start_date': start_date,

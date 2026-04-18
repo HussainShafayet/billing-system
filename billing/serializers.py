@@ -1,8 +1,16 @@
+from decimal import Decimal
+
+from django.core.exceptions import ValidationError as DjangoValidationError
+from django.db import transaction
 from rest_framework import serializers
+from rest_framework.exceptions import ValidationError as DRFValidationError
+
 from .models import Bill, BillDetail, Product, Customer, Supplier, StockPurchase
 
 
 class ProductSerializer(serializers.ModelSerializer):
+    price = serializers.DecimalField(max_digits=10, decimal_places=2, min_value=Decimal('0.01'))
+
     class Meta:
         model = Product
         fields = ['product_id', 'name', 'barcode', 'category', 'description', 'price', 'stock_quantity']
@@ -69,10 +77,17 @@ class BillCreateSerializer(serializers.ModelSerializer):
         details_data = validated_data.pop('details')
         customer = validated_data.pop('customer', None)
         customer_name = validated_data.pop('customer_name', '')
-        bill = Bill.objects.create(customer=customer, customer_name=customer_name,
-                                   vat_percentage=validated_data.get('vat_percentage', 0),
-                                   discount_amount=validated_data.get('discount_amount', 0))
-        for detail_data in details_data:
-            BillDetail.objects.create(bill=bill, **detail_data)
-        bill.update_total()
-        return bill
+        try:
+            with transaction.atomic():
+                bill = Bill.objects.create(
+                    customer=customer,
+                    customer_name=customer_name,
+                    vat_percentage=validated_data.get('vat_percentage', 0),
+                    discount_amount=validated_data.get('discount_amount', 0),
+                )
+                for detail_data in details_data:
+                    BillDetail.objects.create(bill=bill, **detail_data)
+                bill.update_total()
+                return bill
+        except DjangoValidationError as e:
+            raise DRFValidationError({'details': e.messages})
