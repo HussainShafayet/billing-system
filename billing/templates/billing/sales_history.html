@@ -1,0 +1,22 @@
+{% extends 'billing/base.html' %}
+
+{% block content %}
+<section class="panel">
+    <h2>Sales History</h2>
+    <div class="toolbar">
+        <input id="sales-search" type="search" placeholder="Search by customer name" />
+    </div>
+    <table>
+        <thead>
+            <tr>
+                <th>Bill ID</th>
+                <th>Customer</th>
+                <th>Date</th>
+                <th>Total Amount</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody id="sales-table-body"></tbody>
+    </table>
+</section>
+{% endblock %}

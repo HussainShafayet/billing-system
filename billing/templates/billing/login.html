@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login - Billing Management</title>
+    <link rel="stylesheet" href="/static/billing/css/style.css">
+</head>
+<body>
+    <div class="login-container">
+        <div class="login-panel">
+            <h2>Login to Billing System</h2>
+            {% if error %}
+                <div class="error">{{ error }}</div>
+            {% endif %}
+            <form method="post">
+                {% csrf_token %}
+                <label for="username">Username</label>
+                <input id="username" name="username" required>
+                <label for="password">Password</label>
+                <input id="password" name="password" type="password" required>
+                <button type="submit">Login</button>
+            </form>
+        </div>
+    </div>
+</body>
+</html>

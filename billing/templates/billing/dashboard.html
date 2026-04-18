@@ -1,0 +1,90 @@
+{% extends 'billing/base.html' %}
+
+{% block content %}
+<script type="application/json" id="monthly-sales-data">{{ monthly_sales|safe }}</script>
+<section class="panel cards">
+    <div class="card">
+        <span class="card-title">Total Products</span>
+        <strong>{{ total_products }}</strong>
+    </div>
+    <div class="card">
+        <span class="card-title">Total Customers</span>
+        <strong>{{ total_customers }}</strong>
+    </div>
+    <div class="card">
+        <span class="card-title">Today's Sales</span>
+        <strong>${{ today_sales|floatformat:2 }}</strong>
+    </div>
+    <div class="card">
+        <span class="card-title">Total Sales</span>
+        <strong>${{ total_sales|floatformat:2 }}</strong>
+    </div>
+</section>
+
+<section class="panel">
+    <h2>Recent Bills</h2>
+    <table>
+        <thead>
+            <tr>
+                <th>Bill ID</th>
+                <th>Customer</th>
+                <th>Date</th>
+                <th>Amount</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for bill in recent_bills %}
+            <tr>
+                <td>{{ bill.bill_id }}</td>
+                <td>{{ bill.customer.name|default:bill.customer_name }}</td>
+                <td>{{ bill.date|date:'M d, Y H:i' }}</td>
+                <td>${{ bill.total_amount|floatformat:2 }}</td>
+                <td><a class="button" href="/invoice/{{ bill.bill_id }}/">View</a></td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</section>
+
+<section class="panel">
+    <h2>Low Stock Alerts</h2>
+    {% if low_stock_products %}
+    <table>
+        <thead>
+            <tr>
+                <th>Product</th>
+                <th>Stock</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for product in low_stock_products %}
+            <tr>
+                <td>{{ product.name }}</td>
+                <td>{{ product.stock_quantity }}</td>
+                <td><a class="button" href="/products/">Manage</a></td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <p>All products are well stocked!</p>
+    {% endif %}
+</section>
+
+<section class="panel">
+    <h2>Monthly Sales Chart</h2>
+    <canvas id="salesChart" width="400" height="200"></canvas>
+</section>
+
+<section class="panel">
+    <h2>Quick Actions</h2>
+    <div class="button-grid">
+        <a class="button" href="/products/">Manage Products</a>
+        <a class="button" href="/bills/new/">Create New Bill</a>
+        <a class="button" href="/sales/">View Sales History</a>
+        <a class="button" href="/admin/">Admin Panel</a>
+    </div>
+</section>
+{% endblock %}

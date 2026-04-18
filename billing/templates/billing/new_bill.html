@@ -1,0 +1,49 @@
+{% extends 'billing/base.html' %}
+
+{% block content %}
+<section class="panel">
+    <h2>Create Invoice</h2>
+    <form id="invoice-form">
+        <label for="customer_select">Customer</label>
+        <select id="customer_select">
+            <option value="">Select Customer</option>
+        </select>
+        <label for="customer_name">Or Enter Customer Name</label>
+        <input id="customer_name" name="customer_name" />
+        <label for="vat_percentage">VAT Percentage</label>
+        <input id="vat_percentage" name="vat_percentage" type="number" min="0" max="100" step="0.01" value="0" />
+        <label for="discount_amount">Discount Amount</label>
+        <input id="discount_amount" name="discount_amount" type="number" min="0" step="0.01" value="0" />
+        <label for="product_select">Product</label>
+        <select id="product_select"></select>
+        <label for="quantity">Quantity</label>
+        <input id="quantity" name="quantity" type="number" min="1" value="1" required />
+        <button id="add-line" type="button">Add Line Item</button>
+    </form>
+</section>
+<section class="panel">
+    <h2>Invoice Preview</h2>
+    <table>
+        <thead>
+            <tr>
+                <th>Product</th>
+                <th>Qty</th>
+                <th>Unit Price</th>
+                <th>Total</th>
+            </tr>
+        </thead>
+        <tbody id="invoice-lines"></tbody>
+    </table>
+    <div class="summary">
+        <span>Subtotal:</span>
+        <strong id="invoice-subtotal">0.00</strong><br>
+        <span>VAT:</span>
+        <strong id="invoice-vat">0.00</strong><br>
+        <span>Discount:</span>
+        <strong id="invoice-discount">0.00</strong><br>
+        <span>Total:</span>
+        <strong id="invoice-total">0.00</strong>
+        <button id="save-bill">Save Bill</button>
+    </div>
+</section>
+{% endblock %}

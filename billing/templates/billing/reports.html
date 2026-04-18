@@ -1,0 +1,74 @@
+{% extends 'billing/base.html' %}
+
+{% block content %}
+<section class="panel">
+    <h2>Sales Reports</h2>
+    <form method="get" class="report-filters">
+        <label for="start_date">Start Date:</label>
+        <input type="date" id="start_date" name="start_date" value="{{ start_date }}">
+        <label for="end_date">End Date:</label>
+        <input type="date" id="end_date" name="end_date" value="{{ end_date }}">
+        <button type="submit" class="button">Filter</button>
+        <a href="/reports/" class="button">Clear</a>
+    </form>
+</section>
+
+<section class="panel cards">
+    <div class="card">
+        <span class="card-title">Total Sales</span>
+        <strong>${{ total_sales|floatformat:2 }}</strong>
+    </div>
+    <div class="card">
+        <span class="card-title">Total Bills</span>
+        <strong>{{ total_bills }}</strong>
+    </div>
+    <div class="card">
+        <span class="card-title">Average Bill</span>
+        <strong>${% if total_bills %}{{ total_sales|div:total_bills|floatformat:2 }}{% else %}0.00{% endif %}</strong>
+    </div>
+</section>
+
+<section class="panel">
+    <h2>Top Products</h2>
+    <table>
+        <thead>
+            <tr>
+                <th>Product</th>
+                <th>Total Quantity Sold</th>
+                <th>Total Revenue</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for product in top_products %}
+            <tr>
+                <td>{{ product.product__name }}</td>
+                <td>{{ product.total_quantity }}</td>
+                <td>${{ product.total_revenue|floatformat:2 }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</section>
+
+<section class="panel">
+    <h2>Top Customers</h2>
+    <table>
+        <thead>
+            <tr>
+                <th>Customer</th>
+                <th>Total Spent</th>
+                <th>Number of Bills</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for customer in customer_sales %}
+            <tr>
+                <td>{{ customer.customer_name }}</td>
+                <td>${{ customer.total_spent|floatformat:2 }}</td>
+                <td>{{ customer.bill_count }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</section>
+{% endblock %}

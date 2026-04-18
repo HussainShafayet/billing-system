@@ -1,0 +1,39 @@
+{% extends 'billing/base.html' %}
+
+{% block content %}
+<section class="panel">
+    <h2>Product Catalog</h2>
+    <div class="toolbar">
+        <input id="search" type="search" placeholder="Search by name or category" />
+    </div>
+    <table>
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Name</th>
+                <th>Category</th>
+                <th>Price</th>
+                <th>Stock</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody id="product-table-body"></tbody>
+    </table>
+</section>
+<section class="panel">
+    <h2 id="product-form-title">Add New Product</h2>
+    <form id="product-form">
+        <input id="product-id" type="hidden" />
+        <label for="name">Product Name</label>
+        <input id="name" name="name" required />
+        <label for="category">Category</label>
+        <input id="category" name="category" />
+        <label for="price">Price</label>
+        <input id="price" name="price" type="number" min="0.01" step="0.01" required />
+        <label for="stock_quantity">Stock Quantity</label>
+        <input id="stock_quantity" name="stock_quantity" type="number" min="0" required />
+        <button type="submit">Save Product</button>
+        <button type="button" id="cancel-edit" class="secondary-button">Cancel</button>
+    </form>
+</section>
+{% endblock %}

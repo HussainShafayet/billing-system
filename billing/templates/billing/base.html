@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Billing Management</title>
+    <link rel="stylesheet" href="/static/billing/css/style.css">
+</head>
+<body data-page="{{ page_name|default:'dashboard' }}">
+    <header>
+        <div class="brand">Billing Management System</div>
+        <nav>
+            <a href="/">Dashboard</a>
+            <a href="/products/">Products</a>
+            <a href="/bills/new/">New Bill</a>
+            <a href="/sales/">Sales History</a>
+            <a href="/reports/">Reports</a>
+            <a href="/logout/">Logout</a>
+        </nav>
+    </header>
+    <main>
+        {% block content %}{% endblock %}
+    </main>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="/static/billing/js/app.js"></script>
+</body>
+</html>

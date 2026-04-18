@@ -1,0 +1,48 @@
+{% extends 'billing/base.html' %}
+
+{% block content %}
+<section class="panel invoice-print">
+    <div class="invoice-header">
+        <h2>Invoice #{{ bill.bill_id }}</h2>
+        <span>Date: {{ bill.date|date:'Y-m-d H:i' }}</span>
+    </div>
+    <div class="invoice-meta">
+        <strong>Customer:</strong> {{ bill.customer.name|default:bill.customer_name }}<br>
+        {% if bill.customer %}
+        <strong>Email:</strong> {{ bill.customer.email }}<br>
+        <strong>Phone:</strong> {{ bill.customer.phone }}<br>
+        <strong>Address:</strong> {{ bill.customer.address }}
+        {% endif %}
+    </div>
+    <table>
+        <thead>
+            <tr>
+                <th>Product</th>
+                <th>Qty</th>
+                <th>Price</th>
+                <th>Line Total</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for item in bill.details.all %}
+            <tr>
+                <td>{{ item.product.name }}</td>
+                <td>{{ item.quantity }}</td>
+                <td>${{ item.price }}</td>
+                <td>${{ item.line_total }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    <div class="invoice-total">
+        <strong>Subtotal:</strong> ${{ subtotal|floatformat:2 }}<br>
+        <strong>VAT ({{ bill.vat_percentage }}%):</strong> ${{ vat_amount|floatformat:2 }}<br>
+        <strong>Discount:</strong> ${{ bill.discount_amount|floatformat:2 }}<br>
+        <strong>Total Amount:</strong> ${{ bill.total_amount|floatformat:2 }}
+    </div>
+    <div class="invoice-actions">
+        <button onclick="window.print()">Print Invoice</button>
+        <button onclick="window.history.back()">Back</button>
+    </div>
+</section>
+{% endblock %}

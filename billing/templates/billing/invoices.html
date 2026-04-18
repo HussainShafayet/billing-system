@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Invoice Generator</title>
+    <link rel="stylesheet" href="/static/billing/css/style.css">
+</head>
+<body>
+    <header>
+        <h1>Invoice Generator</h1>
+        <nav>
+            <a href="/">Products</a>
+            <a href="/invoices/">Invoice Generator</a>
+        </nav>
+    </header>
+
+    <main>
+        <section class="panel">
+            <h2>Create a New Bill</h2>
+            <form id="invoice-form">
+                <label for="customer_name">Customer Name</label>
+                <input id="customer_name" name="customer_name" required>
+                <label for="product_select">Product</label>
+                <select id="product_select"></select>
+                <label for="quantity">Quantity</label>
+                <input id="quantity" name="quantity" type="number" value="1" min="1" required>
+                <button id="add-line" type="button">Add Line Item</button>
+            </form>
+        </section>
+
+        <section class="panel">
+            <h2>Invoice Preview</h2>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Product</th>
+                        <th>Qty</th>
+                        <th>Unit Price</th>
+                        <th>Total</th>
+                    </tr>
+                </thead>
+                <tbody id="invoice-lines"></tbody>
+            </table>
+            <div class="summary">
+                <strong>Total:</strong> <span id="invoice-total">0.00</span>
+                <button id="save-bill">Save Bill</button>
+            </div>
+        </section>
+    </main>
+
+    <script src="/static/billing/js/app.js"></script>
+</body>
+</html>
