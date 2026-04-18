@@ -5,6 +5,7 @@ from django.db import models
 class Product(models.Model):
     product_id = models.AutoField(primary_key=True)
     name = models.CharField(max_length=200)
+    barcode = models.CharField(max_length=100, blank=True, db_index=True)
     category = models.CharField(max_length=120, blank=True)
     description = models.TextField(blank=True)
     price = models.DecimalField(max_digits=10, decimal_places=2)

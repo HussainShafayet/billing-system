@@ -42,25 +42,15 @@ function renderProductTable(products) {
         <tr>
             <td>${product.product_id}</td>
             <td>${product.name}</td>
-            <td>${product.category}</td>
+            <td>${product.barcode || '-'}</td>
+            <td>${product.category || '-'}</td>
             <td>$${formatMoney(product.price)}</td>
             <td>${product.stock_quantity}</td>
             <td>
                 <button onclick="editProduct(${product.product_id})">Edit</button>
-                <button onclick="deleteProduct(${product.product_id})">Delete</button>
+                <button onclick="deleteProduct(${product.product_id})" class="danger-button">Delete</button>
             </td>
         </tr>
-    `).join('');
-}
-
-async function renderProductSelect() {
-    const select = document.getElementById('product_select');
-    if (!select) return;
-    const products = await loadProducts();
-    select.innerHTML = products.map(product => `
-        <option value="${product.product_id}" data-price="${product.price}">
-            ${product.name} (${product.stock_quantity} in stock)
-        </option>
     `).join('');
 }
 
@@ -77,6 +67,7 @@ async function editProduct(productId) {
     const product = await apiRequest(`${api.products}${productId}/`);
     setValue('product-id', product.product_id);
     setValue('name', product.name);
+    setValue('barcode', product.barcode || '');
     setValue('category', product.category);
     setValue('price', product.price);
     setValue('stock_quantity', product.stock_quantity);
@@ -86,6 +77,7 @@ async function editProduct(productId) {
 function resetProductForm() {
     setValue('product-id', '');
     setValue('name', '');
+    setValue('barcode', '');
     setValue('category', '');
     setValue('price', '');
     setValue('stock_quantity', '');
@@ -97,6 +89,7 @@ async function saveProduct(event) {
     const productId = getValue('product-id');
     const productData = {
         name: getValue('name').trim(),
+        barcode: getValue('barcode').trim(),
         category: getValue('category').trim(),
         price: parseFloat(getValue('price')),
         stock_quantity: parseInt(getValue('stock_quantity'), 10),
@@ -137,100 +130,6 @@ async function initProductPage() {
     renderProductTable(await loadProducts());
 }
 
-let invoiceItems = [];
-
-function renderInvoiceLines() {
-    const tbody = document.getElementById('invoice-lines');
-    if (!tbody) return;
-    tbody.innerHTML = invoiceItems.map(item => `
-        <tr>
-            <td>${item.product_name}</td>
-            <td>${item.quantity}</td>
-            <td>$${formatMoney(item.price)}</td>
-            <td>$${formatMoney(item.line_total)}</td>
-        </tr>
-    `).join('');
-
-    const subtotal = invoiceItems.reduce((sum, item) => sum + item.line_total, 0);
-    const vatPercentage = parseFloat(getValue('vat_percentage')) || 0;
-    const discountAmount = parseFloat(getValue('discount_amount')) || 0;
-    const vatAmount = subtotal * (vatPercentage / 100);
-    const total = subtotal + vatAmount - discountAmount;
-
-    document.getElementById('invoice-subtotal').textContent = formatMoney(subtotal);
-    document.getElementById('invoice-vat').textContent = formatMoney(vatAmount);
-    document.getElementById('invoice-discount').textContent = formatMoney(discountAmount);
-    document.getElementById('invoice-total').textContent = formatMoney(total);
-}
-
-async function addInvoiceLine() {
-    const customerSelect = getValue('customer_select');
-    const customerName = getValue('customer_name').trim();
-    const select = document.getElementById('product_select');
-    const quantity = parseInt(getValue('quantity'), 10);
-    const productId = parseInt(select.value, 10);
-    const selectedOption = select.selectedOptions[0];
-    const price = parseFloat(selectedOption.dataset.price);
-    const productName = selectedOption.textContent.split(' (')[0];
-
-    if (!customerSelect && !customerName) {
-        alert('Please select a customer or enter the customer name before adding line items.');
-        return;
-    }
-    if (!productId || quantity < 1) {
-        alert('Choose a product and enter a valid quantity.');
-        return;
-    }
-
-    invoiceItems.push({
-        product: productId,
-        product_name: productName,
-        quantity,
-        price,
-        line_total: quantity * price,
-    });
-    renderInvoiceLines();
-}
-
-async function saveBill() {
-    const customerId = getValue('customer_select');
-    const customerName = getValue('customer_name').trim();
-    const vatPercentage = parseFloat(getValue('vat_percentage')) || 0;
-    const discountAmount = parseFloat(getValue('discount_amount')) || 0;
-
-    if ((!customerId && !customerName) || invoiceItems.length === 0) {
-        alert('Please select or enter customer name and add at least one line item.');
-        return;
-    }
-
-    const details = invoiceItems.map(item => ({
-        product: item.product,
-        quantity: item.quantity,
-        price: item.price,
-    }));
-
-    const billData = {
-        customer: customerId ? parseInt(customerId) : null,
-        customer_name: customerName,
-        vat_percentage: vatPercentage,
-        discount_amount: discountAmount,
-        details
-    };
-
-    const bill = await apiRequest(api.bills, 'POST', billData);
-    window.location.href = `/invoice/${bill.bill_id}/`;
-}
-
-async function initBillingPage() {
-    await renderProductSelect();
-    await renderCustomerSelect();
-    document.getElementById('add-line')?.addEventListener('click', addInvoiceLine);
-    document.getElementById('save-bill')?.addEventListener('click', saveBill);
-    // Update totals when VAT or discount changes
-    ['vat_percentage', 'discount_amount'].forEach(id => {
-        document.getElementById(id)?.addEventListener('input', renderInvoiceLines);
-    });
-}
 
 async function renderSalesChart(monthlySales) {
     const ctx = document.getElementById('salesChart');
@@ -318,8 +217,6 @@ window.addEventListener('DOMContentLoaded', () => {
         initDashboardPage();
     } else if (page === 'products') {
         initProductPage();
-    } else if (page === 'billing') {
-        initBillingPage();
     } else if (page === 'sales-history') {
         initSalesHistoryPage();
     }

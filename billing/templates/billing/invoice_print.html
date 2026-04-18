@@ -2,60 +2,101 @@
 
 {% block content %}
 <section class="panel invoice-print">
-    <div class="invoice-header">
-        <h2>Invoice #{{ bill.bill_id }}</h2>
-        <span>Date: {{ bill.date|date:'Y-m-d H:i' }}</span>
+
+    <!-- Company Header -->
+    <div class="invoice-company-header">
+        <div class="company-logo-block">
+            <div class="company-logo-text">{{ company_name }}</div>
+        </div>
+        <div class="company-details">
+            <div>{{ company_address }}</div>
+            {% if company_phone %}<div>Phone: {{ company_phone }}</div>{% endif %}
+            {% if company_email %}<div>Email: {{ company_email }}</div>{% endif %}
+        </div>
     </div>
-    <div class="invoice-meta">
-        <strong>Customer:</strong> {{ bill.customer.name|default:bill.customer_name }}<br>
+
+    <hr class="invoice-divider" />
+
+    <!-- Invoice Header -->
+    <div class="invoice-header">
+        <div>
+            <h2 class="invoice-title">INVOICE</h2>
+            <span class="invoice-number">#{{ bill.bill_id }}</span>
+        </div>
+        <div class="invoice-date-block">
+            <div><strong>Date:</strong> {{ bill.date|date:'d M Y' }}</div>
+            <div><strong>Time:</strong> {{ bill.date|date:'H:i' }}</div>
+        </div>
+    </div>
+
+    <!-- Bill To -->
+    <div class="invoice-bill-to">
+        <h4>Bill To:</h4>
+        <div class="bill-to-name">{{ bill.customer.name|default:bill.customer_name }}</div>
         {% if bill.customer %}
-        <strong>Email:</strong> {{ bill.customer.email }}<br>
-        <strong>Phone:</strong> {{ bill.customer.phone }}<br>
-        <strong>Address:</strong> {{ bill.customer.address }}
+            {% if bill.customer.phone %}<div>Phone: {{ bill.customer.phone }}</div>{% endif %}
+            {% if bill.customer.email %}<div>Email: {{ bill.customer.email }}</div>{% endif %}
+            {% if bill.customer.address %}<div>{{ bill.customer.address }}</div>{% endif %}
         {% endif %}
     </div>
-    <table>
+
+    <!-- Items Table -->
+    <table class="invoice-table">
         <thead>
             <tr>
+                <th>#</th>
                 <th>Product</th>
-                <th>Qty</th>
-                <th>Price</th>
-                <th>Line Total</th>
+                <th class="text-right">Qty</th>
+                <th class="text-right">Unit Price</th>
+                <th class="text-right">Total</th>
             </tr>
         </thead>
         <tbody>
             {% for item in bill.details.all %}
             <tr>
+                <td>{{ forloop.counter }}</td>
                 <td>{{ item.product.name }}</td>
-                <td>{{ item.quantity }}</td>
-                <td>${{ item.price }}</td>
-                <td>${{ item.line_total }}</td>
+                <td class="text-right">{{ item.quantity }}</td>
+                <td class="text-right">${{ item.price|floatformat:2 }}</td>
+                <td class="text-right">${{ item.line_total|floatformat:2 }}</td>
             </tr>
             {% endfor %}
         </tbody>
     </table>
-    <div class="invoice-total">
-        <strong>Subtotal:</strong> ${{ subtotal|floatformat:2 }}<br>
-        <strong>VAT ({{ bill.vat_percentage }}%):</strong> ${{ vat_amount|floatformat:2 }}<br>
-        <strong>Discount:</strong> ${{ bill.discount_amount|floatformat:2 }}<br>
-        <strong>Total Amount:</strong> ${{ bill.total_amount|floatformat:2 }}
+
+    <!-- Totals -->
+    <div class="invoice-totals">
+        <div class="totals-row"><span>Subtotal</span><span>${{ subtotal|floatformat:2 }}</span></div>
+        {% if bill.vat_percentage %}
+        <div class="totals-row"><span>VAT ({{ bill.vat_percentage }}%)</span><span>${{ vat_amount|floatformat:2 }}</span></div>
+        {% endif %}
+        {% if bill.discount_amount %}
+        <div class="totals-row"><span>Discount</span><span>-${{ bill.discount_amount|floatformat:2 }}</span></div>
+        {% endif %}
+        <div class="totals-row grand-total"><span>Total</span><span>${{ bill.total_amount|floatformat:2 }}</span></div>
     </div>
-    <div class="invoice-actions">
+
+    <!-- Footer note (print only) -->
+    <div class="invoice-footer-note">Thank you for your business!</div>
+
+    <!-- Actions (hidden on print) -->
+    <div class="invoice-actions no-print">
         <button onclick="window.print()">Print Invoice</button>
         <a href="/invoice/{{ bill.bill_id }}/pdf/" class="button">Download PDF</a>
         <button onclick="showEmailForm()">Email Invoice</button>
-        <button onclick="window.history.back()">Back</button>
+        <button onclick="window.history.back()" class="secondary-button">Back</button>
     </div>
-    
-    <!-- Email Form Modal -->
-    <div id="emailModal" class="modal" style="display: none;">
+
+    <!-- Email Modal -->
+    <div id="emailModal" class="modal" style="display:none;">
         <div class="modal-content">
             <span class="close" onclick="closeEmailForm()">&times;</span>
             <h3>Email Invoice</h3>
             <form method="post" action="/invoice/{{ bill.bill_id }}/email/">
                 {% csrf_token %}
                 <label for="email">Recipient Email:</label>
-                <input type="email" id="email" name="email" value="{% if bill.customer %}{{ bill.customer.email }}{% endif %}" required>
+                <input type="email" id="email" name="email"
+                       value="{% if bill.customer %}{{ bill.customer.email }}{% endif %}" required>
                 <button type="submit">Send Email</button>
             </form>
         </div>
@@ -63,21 +104,8 @@
 </section>
 
 <script>
-function showEmailForm() {
-    document.getElementById('emailModal').style.display = 'block';
-}
-
-function closeEmailForm() {
-    document.getElementById('emailModal').style.display = 'none';
-}
-
-// Close modal when clicking outside
-window.onclick = function(event) {
-    var modal = document.getElementById('emailModal');
-    if (event.target == modal) {
-        modal.style.display = 'none';
-    }
-}
+function showEmailForm() { document.getElementById('emailModal').style.display = 'block'; }
+function closeEmailForm() { document.getElementById('emailModal').style.display = 'none'; }
+window.onclick = (e) => { if (e.target === document.getElementById('emailModal')) closeEmailForm(); };
 </script>
-
 {% endblock %}

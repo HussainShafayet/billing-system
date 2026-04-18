@@ -1,49 +1,372 @@
 {% extends 'billing/base.html' %}
 
 {% block content %}
+<div class="shortcuts-bar">
+    <kbd>F2</kbd> Barcode &nbsp;·&nbsp;
+    <kbd>Enter</kbd> Add item &nbsp;·&nbsp;
+    <kbd>Ctrl+S</kbd> Save bill &nbsp;·&nbsp;
+    <kbd>Esc</kbd> Clear search &nbsp;·&nbsp;
+    <kbd>↑</kbd><kbd>↓</kbd> Navigate suggestions
+</div>
+
 <section class="panel">
-    <h2>Create Invoice</h2>
-    <form id="invoice-form">
-        <label for="customer_select">Customer</label>
-        <select id="customer_select">
-            <option value="">Select Customer</option>
-        </select>
-        <label for="customer_name">Or Enter Customer Name</label>
-        <input id="customer_name" name="customer_name" />
-        <label for="vat_percentage">VAT Percentage</label>
-        <input id="vat_percentage" name="vat_percentage" type="number" min="0" max="100" step="0.01" value="0" />
-        <label for="discount_amount">Discount Amount</label>
-        <input id="discount_amount" name="discount_amount" type="number" min="0" step="0.01" value="0" />
-        <label for="product_select">Product</label>
-        <select id="product_select"></select>
-        <label for="quantity">Quantity</label>
-        <input id="quantity" name="quantity" type="number" min="1" value="1" required />
-        <button id="add-line" type="button">Add Line Item</button>
-    </form>
+    <h2>New Invoice</h2>
+    <div class="bill-header-grid">
+        <div>
+            <label for="customer_select">Customer</label>
+            <select id="customer_select">
+                <option value="">-- Select Customer --</option>
+            </select>
+        </div>
+        <div>
+            <label for="customer_name">Or Enter Name</label>
+            <input id="customer_name" name="customer_name" placeholder="Walk-in customer" />
+        </div>
+        <div>
+            <label for="vat_percentage">VAT %</label>
+            <input id="vat_percentage" name="vat_percentage" type="number" min="0" max="100" step="0.01" value="0" />
+        </div>
+        <div>
+            <label for="discount_amount">Discount ($)</label>
+            <input id="discount_amount" name="discount_amount" type="number" min="0" step="0.01" value="0" />
+        </div>
+    </div>
 </section>
+
+<section class="panel">
+    <h2>Add Product</h2>
+
+    <div class="barcode-row">
+        <div class="barcode-input-wrap">
+            <label for="barcode-input">Barcode / Product Code <kbd>F2</kbd></label>
+            <input id="barcode-input" type="text" placeholder="Scan or type barcode, then press Enter" autocomplete="off" />
+        </div>
+        <span id="barcode-msg" class="barcode-msg"></span>
+    </div>
+
+    <label for="product-search">Product Search</label>
+    <div class="autocomplete-wrap">
+        <input id="product-search" type="text" placeholder="Type product name or category..." autocomplete="off" />
+        <div id="product-dropdown" class="product-dropdown" style="display:none;"></div>
+    </div>
+    <div id="selected-product-info" class="product-info"></div>
+
+    <div class="qty-row">
+        <div>
+            <label for="quantity">Quantity</label>
+            <input id="quantity" type="number" min="1" value="1" />
+        </div>
+        <div class="qty-btn-wrap">
+            <button id="add-line" type="button">Add Item</button>
+        </div>
+    </div>
+</section>
+
 <section class="panel">
     <h2>Invoice Preview</h2>
-    <table>
+    <table id="invoice-table">
         <thead>
             <tr>
                 <th>Product</th>
                 <th>Qty</th>
                 <th>Unit Price</th>
                 <th>Total</th>
+                <th></th>
             </tr>
         </thead>
         <tbody id="invoice-lines"></tbody>
     </table>
-    <div class="summary">
-        <span>Subtotal:</span>
-        <strong id="invoice-subtotal">0.00</strong><br>
-        <span>VAT:</span>
-        <strong id="invoice-vat">0.00</strong><br>
-        <span>Discount:</span>
-        <strong id="invoice-discount">0.00</strong><br>
-        <span>Total:</span>
-        <strong id="invoice-total">0.00</strong>
-        <button id="save-bill">Save Bill</button>
+    <div id="invoice-empty" class="invoice-empty">No items added yet.</div>
+    <div class="invoice-summary">
+        <div class="summary-row"><span>Subtotal:</span><strong id="invoice-subtotal">$0.00</strong></div>
+        <div class="summary-row"><span>VAT:</span><strong id="invoice-vat">$0.00</strong></div>
+        <div class="summary-row"><span>Discount:</span><strong id="invoice-discount">$0.00</strong></div>
+        <div class="summary-row total-row"><span>Total:</span><strong id="invoice-total">$0.00</strong></div>
     </div>
+    <button id="save-bill" type="button" class="save-bill-btn">Save Bill &nbsp;<kbd>Ctrl+S</kbd></button>
 </section>
+
+<script>
+const PRODUCTS_API = '/api/products/';
+const CUSTOMERS_API = '/api/customers/';
+const BILLS_API = '/api/bills/';
+
+function getCsrf() {
+    return document.cookie.split(';').map(c => c.trim()).find(c => c.startsWith('csrftoken='))?.split('=')[1] || '';
+}
+
+// ── State ──────────────────────────────────────────────
+let allProducts = [];
+let selectedProduct = null;
+let invoiceItems = [];
+let suggestionIndex = -1;
+
+// ── Bootstrap ──────────────────────────────────────────
+async function init() {
+    const [pRes, cRes] = await Promise.all([fetch(PRODUCTS_API), fetch(CUSTOMERS_API)]);
+    allProducts = await pRes.json();
+    allProducts = allProducts.results || allProducts;
+
+    const customers = await cRes.json();
+    const cList = customers.results || customers;
+    const sel = document.getElementById('customer_select');
+    cList.forEach(c => {
+        sel.innerHTML += `<option value="${c.customer_id}">${c.name}</option>`;
+    });
+}
+
+// ── Product autocomplete ───────────────────────────────
+const searchInput = document.getElementById('product-search');
+const dropdown = document.getElementById('product-dropdown');
+
+function showSuggestions(query) {
+    if (!query) { dropdown.style.display = 'none'; return; }
+    const q = query.toLowerCase();
+    const matches = allProducts.filter(p =>
+        p.name.toLowerCase().includes(q) ||
+        (p.barcode && p.barcode.toLowerCase().includes(q)) ||
+        (p.category && p.category.toLowerCase().includes(q))
+    ).slice(0, 8);
+
+    if (!matches.length) { dropdown.style.display = 'none'; return; }
+
+    dropdown.innerHTML = matches.map((p, i) => `
+        <div class="product-dropdown-item" data-idx="${i}" data-id="${p.product_id}">
+            <span class="item-name">${p.name}</span>
+            <span class="item-meta">$${parseFloat(p.price).toFixed(2)} · stock: ${p.stock_quantity}</span>
+        </div>
+    `).join('');
+    dropdown._matches = matches;
+    suggestionIndex = -1;
+    dropdown.style.display = 'block';
+
+    dropdown.querySelectorAll('.product-dropdown-item').forEach(el => {
+        el.addEventListener('mousedown', (e) => {
+            e.preventDefault();
+            selectProduct(dropdown._matches[parseInt(el.dataset.idx)]);
+        });
+    });
+}
+
+function highlightSuggestion(idx) {
+    dropdown.querySelectorAll('.product-dropdown-item').forEach((el, i) => {
+        el.classList.toggle('active', i === idx);
+    });
+}
+
+searchInput.addEventListener('input', () => showSuggestions(searchInput.value));
+
+searchInput.addEventListener('keydown', (e) => {
+    const items = dropdown.querySelectorAll('.product-dropdown-item');
+    if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        suggestionIndex = Math.min(suggestionIndex + 1, items.length - 1);
+        highlightSuggestion(suggestionIndex);
+    } else if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        suggestionIndex = Math.max(suggestionIndex - 1, 0);
+        highlightSuggestion(suggestionIndex);
+    } else if (e.key === 'Enter') {
+        e.preventDefault();
+        if (suggestionIndex >= 0 && dropdown._matches) {
+            selectProduct(dropdown._matches[suggestionIndex]);
+        } else if (dropdown._matches && dropdown._matches.length === 1) {
+            selectProduct(dropdown._matches[0]);
+        } else if (selectedProduct) {
+            addLine();
+        }
+    } else if (e.key === 'Escape') {
+        clearSearch();
+    }
+});
+
+searchInput.addEventListener('blur', () => {
+    setTimeout(() => { dropdown.style.display = 'none'; }, 150);
+});
+
+function selectProduct(product) {
+    selectedProduct = product;
+    searchInput.value = product.name;
+    dropdown.style.display = 'none';
+    document.getElementById('selected-product-info').innerHTML =
+        `<span class="info-price">$${parseFloat(product.price).toFixed(2)}</span>` +
+        `<span class="info-stock ${product.stock_quantity < 5 ? 'low-stock' : ''}">` +
+        `Stock: ${product.stock_quantity}</span>`;
+    document.getElementById('quantity').focus();
+    document.getElementById('quantity').select();
+}
+
+function clearSearch() {
+    searchInput.value = '';
+    dropdown.style.display = 'none';
+    selectedProduct = null;
+    document.getElementById('selected-product-info').innerHTML = '';
+    document.getElementById('barcode-msg').textContent = '';
+}
+
+// ── Barcode input ──────────────────────────────────────
+const barcodeInput = document.getElementById('barcode-input');
+const barcodeMsg = document.getElementById('barcode-msg');
+
+barcodeInput.addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter') return;
+    e.preventDefault();
+    const code = barcodeInput.value.trim();
+    if (!code) return;
+
+    const product = allProducts.find(p => p.barcode && p.barcode === code);
+    if (product) {
+        selectProduct(product);
+        barcodeInput.value = '';
+        barcodeMsg.textContent = '✓ ' + product.name;
+        barcodeMsg.className = 'barcode-msg success';
+        // Auto-add if stock allows
+        addLine(true);
+    } else {
+        barcodeMsg.textContent = 'Product not found: ' + code;
+        barcodeMsg.className = 'barcode-msg error';
+        barcodeInput.select();
+    }
+});
+
+// ── Invoice line management ────────────────────────────
+function addLine(fromBarcode = false) {
+    const customerId = document.getElementById('customer_select').value;
+    const customerName = document.getElementById('customer_name').value.trim();
+    if (!customerId && !customerName) {
+        alert('Please select or enter a customer first.');
+        return;
+    }
+    if (!selectedProduct) {
+        alert('Please select a product.');
+        return;
+    }
+    const qty = parseInt(document.getElementById('quantity').value, 10) || 1;
+    if (qty < 1) { alert('Quantity must be at least 1.'); return; }
+    if (selectedProduct.stock_quantity < qty) {
+        alert(`Not enough stock. Available: ${selectedProduct.stock_quantity}`);
+        return;
+    }
+
+    // Merge with existing line if same product
+    const existing = invoiceItems.find(i => i.product === selectedProduct.product_id);
+    if (existing) {
+        existing.quantity += qty;
+        existing.line_total = existing.quantity * existing.price;
+    } else {
+        invoiceItems.push({
+            product: selectedProduct.product_id,
+            product_name: selectedProduct.name,
+            quantity: qty,
+            price: parseFloat(selectedProduct.price),
+            line_total: qty * parseFloat(selectedProduct.price),
+        });
+    }
+
+    renderLines();
+    if (!fromBarcode) {
+        clearSearch();
+        document.getElementById('quantity').value = 1;
+        searchInput.focus();
+    } else {
+        barcodeInput.focus();
+    }
+}
+
+function removeLine(idx) {
+    invoiceItems.splice(idx, 1);
+    renderLines();
+}
+
+function renderLines() {
+    const tbody = document.getElementById('invoice-lines');
+    const empty = document.getElementById('invoice-empty');
+
+    if (!invoiceItems.length) {
+        tbody.innerHTML = '';
+        empty.style.display = 'block';
+    } else {
+        empty.style.display = 'none';
+        tbody.innerHTML = invoiceItems.map((item, i) => `
+            <tr>
+                <td>${item.product_name}</td>
+                <td>${item.quantity}</td>
+                <td>$${item.price.toFixed(2)}</td>
+                <td>$${item.line_total.toFixed(2)}</td>
+                <td><button onclick="removeLine(${i})" class="remove-btn" title="Remove">✕</button></td>
+            </tr>
+        `).join('');
+    }
+
+    const subtotal = invoiceItems.reduce((s, i) => s + i.line_total, 0);
+    const vat = parseFloat(document.getElementById('vat_percentage').value) || 0;
+    const discount = parseFloat(document.getElementById('discount_amount').value) || 0;
+    const vatAmt = subtotal * (vat / 100);
+    const total = Math.max(subtotal + vatAmt - discount, 0);
+
+    document.getElementById('invoice-subtotal').textContent = '$' + subtotal.toFixed(2);
+    document.getElementById('invoice-vat').textContent = '$' + vatAmt.toFixed(2);
+    document.getElementById('invoice-discount').textContent = '$' + discount.toFixed(2);
+    document.getElementById('invoice-total').textContent = '$' + total.toFixed(2);
+}
+
+// ── Save bill ──────────────────────────────────────────
+async function saveBill() {
+    const customerId = document.getElementById('customer_select').value;
+    const customerName = document.getElementById('customer_name').value.trim();
+    if ((!customerId && !customerName) || !invoiceItems.length) {
+        alert('Add a customer and at least one product.');
+        return;
+    }
+    const btn = document.getElementById('save-bill');
+    btn.disabled = true;
+    btn.textContent = 'Saving...';
+    try {
+        const res = await fetch(BILLS_API, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'X-CSRFToken': getCsrf() },
+            body: JSON.stringify({
+                customer: customerId ? parseInt(customerId) : null,
+                customer_name: customerName,
+                vat_percentage: parseFloat(document.getElementById('vat_percentage').value) || 0,
+                discount_amount: parseFloat(document.getElementById('discount_amount').value) || 0,
+                details: invoiceItems.map(i => ({ product: i.product, quantity: i.quantity, price: i.price })),
+            }),
+        });
+        if (!res.ok) throw new Error(await res.text());
+        const bill = await res.json();
+        window.location.href = `/invoice/${bill.bill_id}/`;
+    } catch (err) {
+        alert('Error saving bill: ' + err.message);
+        btn.disabled = false;
+        btn.textContent = 'Save Bill';
+    }
+}
+
+// ── Keyboard shortcuts ─────────────────────────────────
+document.addEventListener('keydown', (e) => {
+    if (e.key === 'F2') {
+        e.preventDefault();
+        barcodeInput.focus();
+        barcodeInput.select();
+    }
+    if (e.ctrlKey && e.key === 's') {
+        e.preventDefault();
+        saveBill();
+    }
+});
+
+document.getElementById('quantity').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') { e.preventDefault(); addLine(); }
+});
+
+// ── Wire up buttons & totals ───────────────────────────
+document.getElementById('add-line').addEventListener('click', () => addLine());
+document.getElementById('save-bill').addEventListener('click', saveBill);
+['vat_percentage', 'discount_amount'].forEach(id => {
+    document.getElementById(id).addEventListener('input', renderLines);
+});
+
+init();
+</script>
 {% endblock %}

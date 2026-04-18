@@ -82,6 +82,12 @@ EMAIL_HOST_USER = os.getenv('EMAIL_HOST_USER', 'your-email@gmail.com')
 EMAIL_HOST_PASSWORD = os.getenv('EMAIL_HOST_PASSWORD', 'your-app-password')
 
 
+# Company Info (shown on printed invoices)
+COMPANY_NAME = 'My Company'
+COMPANY_ADDRESS = '123 Main Street, Dhaka, Bangladesh'
+COMPANY_PHONE = '+880 1700 000000'
+COMPANY_EMAIL = 'info@mycompany.com'
+
 LANGUAGE_CODE = 'en-us'
 TIME_ZONE = 'UTC'
 USE_I18N = True

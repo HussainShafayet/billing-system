@@ -246,6 +246,10 @@ def invoice_print(request, bill_id):
         'bill': bill,
         'subtotal': subtotal,
         'vat_amount': vat_amount,
+        'company_name': settings.COMPANY_NAME,
+        'company_address': settings.COMPANY_ADDRESS,
+        'company_phone': settings.COMPANY_PHONE,
+        'company_email': settings.COMPANY_EMAIL,
     })
 
 

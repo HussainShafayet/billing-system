@@ -5,7 +5,7 @@ from .models import Bill, BillDetail, Product, Customer, Supplier, StockPurchase
 class ProductSerializer(serializers.ModelSerializer):
     class Meta:
         model = Product
-        fields = ['product_id', 'name', 'category', 'description', 'price', 'stock_quantity']
+        fields = ['product_id', 'name', 'barcode', 'category', 'description', 'price', 'stock_quantity']
 
 
 class CustomerSerializer(serializers.ModelSerializer):

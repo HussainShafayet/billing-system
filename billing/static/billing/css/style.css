@@ -211,10 +211,6 @@ main {
     margin-bottom: 24px;
     box-shadow: 0 12px 25px rgba(15, 23, 42, 0.08);
 }
-    border: 1px solid #dbeafe;
-    border-radius: 14px;
-    padding: 20px;
-}
 
 .card-title {
     display: block;
@@ -406,4 +402,257 @@ thead {
 
 .modal button:hover {
     background: #1e40af;
+}
+
+/* ── Danger button ─────────────────────────────────── */
+.danger-button {
+    background: #dc2626;
+    color: white;
+    margin-left: 6px;
+}
+.danger-button:hover { background: #b91c1c; }
+
+/* ── Keyboard shortcut badges ──────────────────────── */
+kbd {
+    display: inline-block;
+    padding: 2px 7px;
+    font-size: 0.75rem;
+    font-family: monospace;
+    background: #f1f5f9;
+    border: 1px solid #cbd5e1;
+    border-bottom-width: 2px;
+    border-radius: 4px;
+    color: #374151;
+}
+
+.shortcuts-bar {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    padding: 10px 16px;
+    margin-bottom: 18px;
+    font-size: 0.85rem;
+    color: #64748b;
+}
+
+/* ── Billing page layout ───────────────────────────── */
+.bill-header-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr 120px 120px;
+    gap: 14px;
+    align-items: end;
+}
+
+.barcode-row {
+    display: flex;
+    align-items: flex-end;
+    gap: 14px;
+    margin-bottom: 4px;
+}
+.barcode-input-wrap { flex: 1; }
+
+.barcode-msg {
+    font-size: 0.9rem;
+    font-weight: 600;
+    min-width: 180px;
+    padding-bottom: 12px;
+}
+.barcode-msg.success { color: #16a34a; }
+.barcode-msg.error   { color: #dc2626; }
+
+/* ── Autocomplete dropdown ─────────────────────────── */
+.autocomplete-wrap { position: relative; }
+
+.product-dropdown {
+    position: absolute;
+    top: 100%;
+    left: 0; right: 0;
+    background: white;
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+    box-shadow: 0 8px 20px rgba(0,0,0,0.12);
+    z-index: 100;
+    max-height: 280px;
+    overflow-y: auto;
+}
+
+.product-dropdown-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 14px;
+    cursor: pointer;
+    border-bottom: 1px solid #f1f5f9;
+}
+.product-dropdown-item:last-child { border-bottom: none; }
+.product-dropdown-item:hover,
+.product-dropdown-item.active { background: #eff6ff; }
+
+.item-name { font-weight: 500; }
+.item-meta { font-size: 0.82rem; color: #6b7280; }
+
+/* ── Selected product info ─────────────────────────── */
+.product-info {
+    display: flex;
+    gap: 16px;
+    font-size: 0.88rem;
+    margin-top: 6px;
+    min-height: 20px;
+}
+.info-price { color: #2563eb; font-weight: 700; }
+.info-stock { color: #16a34a; }
+.info-stock.low-stock { color: #dc2626; }
+
+/* ── Qty row ───────────────────────────────────────── */
+.qty-row {
+    display: flex;
+    align-items: flex-end;
+    gap: 14px;
+    margin-top: 8px;
+}
+.qty-row > div:first-child { width: 140px; }
+.qty-btn-wrap { padding-bottom: 2px; }
+
+/* ── Invoice preview ───────────────────────────────── */
+.invoice-empty {
+    text-align: center;
+    color: #94a3b8;
+    padding: 20px 0;
+    font-style: italic;
+}
+
+.remove-btn {
+    background: none;
+    border: none;
+    color: #dc2626;
+    font-size: 1rem;
+    cursor: pointer;
+    padding: 4px 8px;
+    margin: 0;
+}
+
+.invoice-summary {
+    max-width: 260px;
+    margin-left: auto;
+    margin-top: 16px;
+}
+.summary-row {
+    display: flex;
+    justify-content: space-between;
+    padding: 5px 0;
+    border-bottom: 1px solid #f1f5f9;
+}
+.total-row {
+    font-size: 1.1rem;
+    font-weight: 700;
+    color: #1d4ed8;
+    border-top: 2px solid #1d4ed8;
+    border-bottom: none;
+    margin-top: 6px;
+    padding-top: 8px;
+}
+
+.save-bill-btn {
+    margin-top: 20px;
+    padding: 14px 28px;
+    font-size: 1rem;
+    background: #16a34a;
+}
+.save-bill-btn:hover { background: #15803d; }
+.save-bill-btn:disabled { background: #9ca3af; cursor: not-allowed; }
+
+/* ── Invoice print template ────────────────────────── */
+.invoice-company-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 16px;
+}
+.company-logo-text {
+    font-size: 1.6rem;
+    font-weight: 800;
+    color: #1d4ed8;
+    letter-spacing: -0.5px;
+}
+.company-details {
+    text-align: right;
+    font-size: 0.88rem;
+    color: #4b5563;
+    line-height: 1.6;
+}
+.invoice-divider {
+    border: none;
+    border-top: 2px solid #1d4ed8;
+    margin: 16px 0;
+}
+.invoice-title {
+    font-size: 1.8rem;
+    color: #1d4ed8;
+    margin: 0;
+}
+.invoice-number {
+    font-size: 1rem;
+    color: #6b7280;
+}
+.invoice-date-block {
+    text-align: right;
+    font-size: 0.9rem;
+}
+.invoice-bill-to {
+    background: #f8fafc;
+    border-left: 4px solid #1d4ed8;
+    padding: 12px 16px;
+    border-radius: 0 8px 8px 0;
+    margin: 16px 0;
+    font-size: 0.9rem;
+}
+.invoice-bill-to h4 {
+    margin: 0 0 6px;
+    font-size: 0.78rem;
+    text-transform: uppercase;
+    color: #6b7280;
+    letter-spacing: 0.05em;
+}
+.bill-to-name { font-size: 1rem; font-weight: 600; margin-bottom: 4px; }
+
+.invoice-table { margin-top: 16px; }
+.invoice-table th { background: #1d4ed8; color: white; }
+.text-right { text-align: right; }
+
+.invoice-totals {
+    max-width: 280px;
+    margin-left: auto;
+    margin-top: 20px;
+}
+.totals-row {
+    display: flex;
+    justify-content: space-between;
+    padding: 6px 0;
+    border-bottom: 1px solid #e2e8f0;
+    font-size: 0.9rem;
+}
+.grand-total {
+    font-size: 1.1rem;
+    font-weight: 700;
+    color: #1d4ed8;
+    border-top: 2px solid #1d4ed8;
+    border-bottom: none;
+    padding-top: 10px;
+    margin-top: 4px;
+}
+.invoice-footer-note {
+    text-align: center;
+    margin-top: 32px;
+    color: #9ca3af;
+    font-size: 0.85rem;
+}
+
+/* ── Print media ───────────────────────────────────── */
+@media print {
+    header, .shortcuts-bar, .no-print, .invoice-actions { display: none !important; }
+    body { background: white; }
+    .panel { box-shadow: none; border: none; padding: 0; }
+    .invoice-company-header { page-break-inside: avoid; }
+    .invoice-table th { background: #1d4ed8 !important; color: white !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .invoice-bill-to { border-left: 4px solid #1d4ed8; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
