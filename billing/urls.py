@@ -7,9 +7,11 @@ urlpatterns = [
     path('', views.dashboard, name='dashboard'),
     path('products/', views.product_page, name='product-list'),
     path('bills/new/', views.new_bill_page, name='new-bill'),
-    path('sales/', views.sales_history_page, name='sales-history'),
+    path('sales/', views.reports_page, name='sales-history'),
     path('reports/', views.reports_page, name='reports'),
     path('invoice/<int:bill_id>/', views.invoice_print, name='invoice-print'),
+    path('invoice/<int:bill_id>/pdf/', views.invoice_pdf, name='invoice-pdf'),
+    path('invoice/<int:bill_id>/email/', views.email_invoice, name='email-invoice'),
 
     path('api/products/', views.ProductListCreateAPIView.as_view(), name='product-list-api'),
     path('api/products/<int:product_id>/', views.ProductRetrieveUpdateDestroyAPIView.as_view(), name='product-detail-api'),

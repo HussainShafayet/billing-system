@@ -42,7 +42,42 @@
     </div>
     <div class="invoice-actions">
         <button onclick="window.print()">Print Invoice</button>
+        <a href="/invoice/{{ bill.bill_id }}/pdf/" class="button">Download PDF</a>
+        <button onclick="showEmailForm()">Email Invoice</button>
         <button onclick="window.history.back()">Back</button>
     </div>
+    
+    <!-- Email Form Modal -->
+    <div id="emailModal" class="modal" style="display: none;">
+        <div class="modal-content">
+            <span class="close" onclick="closeEmailForm()">&times;</span>
+            <h3>Email Invoice</h3>
+            <form method="post" action="/invoice/{{ bill.bill_id }}/email/">
+                {% csrf_token %}
+                <label for="email">Recipient Email:</label>
+                <input type="email" id="email" name="email" value="{% if bill.customer %}{{ bill.customer.email }}{% endif %}" required>
+                <button type="submit">Send Email</button>
+            </form>
+        </div>
+    </div>
 </section>
+
+<script>
+function showEmailForm() {
+    document.getElementById('emailModal').style.display = 'block';
+}
+
+function closeEmailForm() {
+    document.getElementById('emailModal').style.display = 'none';
+}
+
+// Close modal when clicking outside
+window.onclick = function(event) {
+    var modal = document.getElementById('emailModal');
+    if (event.target == modal) {
+        modal.style.display = 'none';
+    }
+}
+</script>
+
 {% endblock %}
