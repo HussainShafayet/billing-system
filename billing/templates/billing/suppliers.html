@@ -1,0 +1,131 @@
+{% extends 'billing/base.html' %}
+
+{% block content %}
+<section class="panel">
+    <h2>Suppliers</h2>
+    <div class="toolbar">
+        <input id="search" type="search" placeholder="Search by name or company" />
+    </div>
+    <table>
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Name</th>
+                <th>Company</th>
+                <th>Phone</th>
+                <th>Email</th>
+                <th>Address</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody id="supplier-table-body"></tbody>
+    </table>
+</section>
+<section class="panel">
+    <h2 id="supplier-form-title">Add New Supplier</h2>
+    <form id="supplier-form">
+        <input id="supplier-id" type="hidden" />
+        <label for="name">Name</label>
+        <input id="name" name="name" required />
+        <label for="company">Company</label>
+        <input id="company" name="company" />
+        <label for="phone">Phone</label>
+        <input id="phone" name="phone" />
+        <label for="email">Email</label>
+        <input id="email" name="email" type="email" />
+        <label for="address">Address</label>
+        <textarea id="address" name="address" rows="2"></textarea>
+        <button type="submit">Save Supplier</button>
+        <button type="button" id="cancel-edit" class="secondary-button">Cancel</button>
+    </form>
+</section>
+
+<script>
+const API = '/api/suppliers/';
+const tbody = document.getElementById('supplier-table-body');
+const form = document.getElementById('supplier-form');
+const formTitle = document.getElementById('supplier-form-title');
+const supplierIdInput = document.getElementById('supplier-id');
+const searchInput = document.getElementById('search');
+
+function getCsrf() {
+    return document.cookie.split(';').map(c => c.trim()).find(c => c.startsWith('csrftoken='))?.split('=')[1] || '';
+}
+
+async function loadSuppliers(search = '') {
+    const url = search ? `${API}?search=${encodeURIComponent(search)}` : API;
+    const res = await fetch(url, { headers: { 'X-CSRFToken': getCsrf() } });
+    const data = await res.json();
+    tbody.innerHTML = '';
+    (data.results || data).forEach(s => {
+        tbody.innerHTML += `<tr>
+            <td>${s.supplier_id}</td>
+            <td>${s.name}</td>
+            <td>${s.company || '-'}</td>
+            <td>${s.phone || '-'}</td>
+            <td>${s.email || '-'}</td>
+            <td>${s.address || '-'}</td>
+            <td>
+                <button onclick="editSupplier(${s.supplier_id})">Edit</button>
+                <button onclick="deleteSupplier(${s.supplier_id})" class="danger-button">Delete</button>
+            </td>
+        </tr>`;
+    });
+}
+
+form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const id = supplierIdInput.value;
+    const payload = {
+        name: document.getElementById('name').value,
+        company: document.getElementById('company').value,
+        phone: document.getElementById('phone').value,
+        email: document.getElementById('email').value,
+        address: document.getElementById('address').value,
+    };
+    const method = id ? 'PUT' : 'POST';
+    const url = id ? `${API}${id}/` : API;
+    await fetch(url, {
+        method,
+        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': getCsrf() },
+        body: JSON.stringify(payload),
+    });
+    form.reset();
+    supplierIdInput.value = '';
+    formTitle.textContent = 'Add New Supplier';
+    loadSuppliers();
+});
+
+async function editSupplier(id) {
+    const res = await fetch(`${API}${id}/`);
+    const s = await res.json();
+    supplierIdInput.value = s.supplier_id;
+    document.getElementById('name').value = s.name;
+    document.getElementById('company').value = s.company || '';
+    document.getElementById('phone').value = s.phone || '';
+    document.getElementById('email').value = s.email || '';
+    document.getElementById('address').value = s.address || '';
+    formTitle.textContent = 'Edit Supplier';
+}
+
+async function deleteSupplier(id) {
+    if (!confirm('Delete this supplier?')) return;
+    await fetch(`${API}${id}/`, { method: 'DELETE', headers: { 'X-CSRFToken': getCsrf() } });
+    loadSuppliers();
+}
+
+document.getElementById('cancel-edit').addEventListener('click', () => {
+    form.reset();
+    supplierIdInput.value = '';
+    formTitle.textContent = 'Add New Supplier';
+});
+
+let searchTimer;
+searchInput.addEventListener('input', () => {
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(() => loadSuppliers(searchInput.value), 300);
+});
+
+loadSuppliers();
+</script>
+{% endblock %}

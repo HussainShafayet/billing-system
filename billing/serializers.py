@@ -1,5 +1,5 @@
 from rest_framework import serializers
-from .models import Bill, BillDetail, Product, Customer
+from .models import Bill, BillDetail, Product, Customer, Supplier, StockPurchase
 
 
 class ProductSerializer(serializers.ModelSerializer):
@@ -12,6 +12,23 @@ class CustomerSerializer(serializers.ModelSerializer):
     class Meta:
         model = Customer
         fields = ['customer_id', 'name', 'email', 'phone', 'address']
+
+
+class SupplierSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Supplier
+        fields = ['supplier_id', 'name', 'company', 'email', 'phone', 'address']
+
+
+class StockPurchaseSerializer(serializers.ModelSerializer):
+    supplier_name = serializers.CharField(source='supplier.name', read_only=True)
+    product_name = serializers.CharField(source='product.name', read_only=True)
+
+    class Meta:
+        model = StockPurchase
+        fields = ['purchase_id', 'supplier', 'supplier_name', 'product', 'product_name',
+                  'quantity', 'cost_price', 'total_cost', 'date', 'notes']
+        read_only_fields = ['purchase_id', 'total_cost', 'date']
 
 
 class BillDetailSerializer(serializers.ModelSerializer):
@@ -52,9 +69,9 @@ class BillCreateSerializer(serializers.ModelSerializer):
         details_data = validated_data.pop('details')
         customer = validated_data.pop('customer', None)
         customer_name = validated_data.pop('customer_name', '')
-        bill = Bill.objects.create(customer=customer, customer_name=customer_name, 
-                                 vat_percentage=validated_data.get('vat_percentage', 0),
-                                 discount_amount=validated_data.get('discount_amount', 0))
+        bill = Bill.objects.create(customer=customer, customer_name=customer_name,
+                                   vat_percentage=validated_data.get('vat_percentage', 0),
+                                   discount_amount=validated_data.get('discount_amount', 0))
         for detail_data in details_data:
             BillDetail.objects.create(bill=bill, **detail_data)
         bill.update_total()

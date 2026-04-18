@@ -1,17 +1,32 @@
+from io import BytesIO
+
 from django.core.mail import EmailMessage
 from django.conf import settings
+from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth.decorators import login_required
+from django.db.models import Sum
 from django.shortcuts import get_object_or_404, redirect, render
+from django.utils import timezone
+from django.db import models
+
 from rest_framework import generics
 from rest_framework.permissions import IsAuthenticated
 
-from .models import Bill, BillDetail, Product, Customer
+from reportlab.lib import colors
+from reportlab.lib.pagesizes import letter
+from reportlab.lib.styles import getSampleStyleSheet
+from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
+from django.http import HttpResponse
+
+from .models import Bill, BillDetail, Product, Customer, Supplier, StockPurchase
 from .serializers import (
     BillCreateSerializer,
     BillDetailSerializer,
     BillSerializer,
     ProductSerializer,
     CustomerSerializer,
+    SupplierSerializer,
+    StockPurchaseSerializer,
 )
 
 
@@ -24,7 +39,7 @@ class ProductListCreateAPIView(generics.ListCreateAPIView):
         search = self.request.query_params.get('search')
         if search:
             queryset = queryset.filter(
-                Q(name__icontains=search) | Q(category__icontains=search)
+                models.Q(name__icontains=search) | models.Q(category__icontains=search)
             )
         return queryset
 
@@ -45,7 +60,7 @@ class CustomerListCreateAPIView(generics.ListCreateAPIView):
         search = self.request.query_params.get('search')
         if search:
             queryset = queryset.filter(
-                Q(name__icontains=search) | Q(email__icontains=search)
+                models.Q(name__icontains=search) | models.Q(email__icontains=search)
             )
         return queryset
 
@@ -92,30 +107,70 @@ class BillDetailRetrieveUpdateDestroyAPIView(generics.RetrieveUpdateDestroyAPIVi
     permission_classes = [IsAuthenticated]
 
 
+# Supplier Views
+class SupplierListCreateAPIView(generics.ListCreateAPIView):
+    serializer_class = SupplierSerializer
+    permission_classes = [IsAuthenticated]
+
+    def get_queryset(self):
+        queryset = Supplier.objects.all()
+        search = self.request.query_params.get('search')
+        if search:
+            queryset = queryset.filter(
+                models.Q(name__icontains=search) | models.Q(company__icontains=search)
+            )
+        return queryset
+
+
+class SupplierRetrieveUpdateDestroyAPIView(generics.RetrieveUpdateDestroyAPIView):
+    queryset = Supplier.objects.all()
+    serializer_class = SupplierSerializer
+    lookup_field = 'supplier_id'
+    permission_classes = [IsAuthenticated]
+
+
+# StockPurchase Views
+class StockPurchaseListCreateAPIView(generics.ListCreateAPIView):
+    serializer_class = StockPurchaseSerializer
+    permission_classes = [IsAuthenticated]
+
+    def get_queryset(self):
+        queryset = StockPurchase.objects.select_related('supplier', 'product').all()
+        supplier_id = self.request.query_params.get('supplier_id')
+        product_id = self.request.query_params.get('product_id')
+        if supplier_id:
+            queryset = queryset.filter(supplier_id=supplier_id)
+        if product_id:
+            queryset = queryset.filter(product_id=product_id)
+        return queryset
+
+
+class StockPurchaseRetrieveUpdateDestroyAPIView(generics.RetrieveUpdateDestroyAPIView):
+    queryset = StockPurchase.objects.all()
+    serializer_class = StockPurchaseSerializer
+    lookup_field = 'purchase_id'
+    permission_classes = [IsAuthenticated]
+
+
 @login_required
 def dashboard(request):
-    # Basic stats
     total_products = Product.objects.count()
     total_customers = Customer.objects.count()
     today_sales = Bill.objects.filter(date__date=timezone.localdate()).aggregate(
         total=Sum('total_amount')
     )['total'] or 0
     total_sales = Bill.objects.aggregate(total=Sum('total_amount'))['total'] or 0
-    
-    # Recent bills (last 5)
+
     recent_bills = Bill.objects.select_related('customer').order_by('-date')[:5]
-    
-    # Low stock products (less than 10)
     low_stock_products = Product.objects.filter(stock_quantity__lt=10).order_by('stock_quantity')
-    
-    # Monthly sales data for chart (last 12 months)
+
     from django.db.models.functions import TruncMonth
     monthly_sales = Bill.objects.annotate(
         month=TruncMonth('date')
     ).values('month').annotate(
         total=Sum('total_amount')
     ).order_by('month')[:12]
-    
+
     return render(request, 'billing/dashboard.html', {
         'total_products': total_products,
         'total_customers': total_customers,
@@ -130,7 +185,7 @@ def dashboard(request):
 @login_required
 def product_page(request):
     if not request.user.groups.filter(name='Admin').exists():
-        return redirect('dashboard')  # or show message
+        return redirect('dashboard')
     return render(request, 'billing/products.html', {'page_name': 'products'})
 
 
@@ -143,22 +198,19 @@ def new_bill_page(request):
 def reports_page(request):
     if not request.user.groups.filter(name='Admin').exists():
         return redirect('dashboard')
-    
-    # Date range filter
+
     start_date = request.GET.get('start_date')
     end_date = request.GET.get('end_date')
-    
+
     bills = Bill.objects.all()
     if start_date:
         bills = bills.filter(date__date__gte=start_date)
     if end_date:
         bills = bills.filter(date__date__lte=end_date)
-    
-    # Sales summary
+
     total_sales = bills.aggregate(total=Sum('total_amount'))['total'] or 0
     total_bills = bills.count()
-    
-    # Top products
+
     from django.db.models import Count
     top_products = BillDetail.objects.filter(
         bill__in=bills
@@ -166,15 +218,14 @@ def reports_page(request):
         total_quantity=Sum('quantity'),
         total_revenue=Sum('line_total')
     ).order_by('-total_revenue')[:10]
-    
-    # Customer sales
+
     customer_sales = Bill.objects.filter(
         id__in=bills.values('id')
     ).values('customer_name').annotate(
         total_spent=Sum('total_amount'),
         bill_count=Count('id')
     ).order_by('-total_spent')[:10]
-    
+
     return render(request, 'billing/reports.html', {
         'page_name': 'reports',
         'total_sales': total_sales,
@@ -189,36 +240,27 @@ def reports_page(request):
 @login_required
 def invoice_print(request, bill_id):
     bill = get_object_or_404(Bill, bill_id=bill_id)
-    
-    # Calculate totals
     subtotal = sum(item.line_total for item in bill.details.all())
     vat_amount = subtotal * (bill.vat_percentage / 100)
-    
-    context = {
+    return render(request, 'billing/invoice_print.html', {
         'bill': bill,
         'subtotal': subtotal,
         'vat_amount': vat_amount,
-    }
-    
-    return render(request, 'billing/invoice_print.html', context)
+    })
 
 
 @login_required
 def invoice_pdf(request, bill_id):
     bill = get_object_or_404(Bill, bill_id=bill_id)
-    
-    # Create PDF buffer
+
     buffer = BytesIO()
     doc = SimpleDocTemplate(buffer, pagesize=letter)
     styles = getSampleStyleSheet()
     elements = []
-    
-    # Title
-    title = Paragraph(f"Invoice #{bill.bill_id}", styles['Title'])
-    elements.append(title)
+
+    elements.append(Paragraph(f"Invoice #{bill.bill_id}", styles['Title']))
     elements.append(Spacer(1, 12))
-    
-    # Bill info
+
     bill_info = [
         ["Date:", bill.date.strftime('%Y-%m-%d %H:%M')],
         ["Customer:", bill.customer.name if bill.customer else bill.customer_name],
@@ -227,69 +269,46 @@ def invoice_pdf(request, bill_id):
         bill_info.append(["Email:", bill.customer.email])
     if bill.customer and bill.customer.phone:
         bill_info.append(["Phone:", bill.customer.phone])
-    
+
     bill_table = Table(bill_info, colWidths=[100, 300])
     bill_table.setStyle(TableStyle([
-        ('BACKGROUND', (0, 0), (-1, 0), colors.lightgrey),
-        ('TEXTCOLOR', (0, 0), (-1, 0), colors.black),
-        ('ALIGN', (0, 0), (-1, -1), 'LEFT'),
-        ('FONTNAME', (0, 0), (-1, 0), 'Helvetica-Bold'),
-        ('FONTSIZE', (0, 0), (-1, 0), 12),
-        ('BOTTOMPADDING', (0, 0), (-1, 0), 12),
-        ('BACKGROUND', (0, 1), (-1, -1), colors.white),
-        ('GRID', (0, 0), (-1, -1), 1, colors.black)
+        ('FONTNAME', (0, 0), (0, -1), 'Helvetica-Bold'),
+        ('GRID', (0, 0), (-1, -1), 1, colors.black),
     ]))
     elements.append(bill_table)
     elements.append(Spacer(1, 20))
-    
-    # Products table
+
     data = [['Product', 'Qty', 'Price', 'Total']]
     for item in bill.details.all():
-        data.append([
-            item.product.name,
-            str(item.quantity),
-            f"${item.price:.2f}",
-            f"${item.line_total:.2f}"
-        ])
-    
+        data.append([item.product.name, str(item.quantity), f"${item.price:.2f}", f"${item.line_total:.2f}"])
+
     table = Table(data, colWidths=[200, 50, 80, 80])
     table.setStyle(TableStyle([
         ('BACKGROUND', (0, 0), (-1, 0), colors.lightgrey),
-        ('TEXTCOLOR', (0, 0), (-1, 0), colors.black),
-        ('ALIGN', (0, 0), (-1, -1), 'CENTER'),
         ('FONTNAME', (0, 0), (-1, 0), 'Helvetica-Bold'),
-        ('FONTSIZE', (0, 0), (-1, 0), 12),
-        ('BOTTOMPADDING', (0, 0), (-1, 0), 12),
-        ('BACKGROUND', (0, 1), (-1, -1), colors.white),
-        ('GRID', (0, 0), (-1, -1), 1, colors.black)
+        ('GRID', (0, 0), (-1, -1), 1, colors.black),
     ]))
     elements.append(table)
     elements.append(Spacer(1, 20))
-    
-    # Totals
+
     subtotal = sum(item.line_total for item in bill.details.all())
     vat_amount = subtotal * (bill.vat_percentage / 100)
-    
     totals_data = [
         ["Subtotal:", f"${subtotal:.2f}"],
         [f"VAT ({bill.vat_percentage}%):", f"${vat_amount:.2f}"],
-        ["Discount:", f"${bill.discount_amount:.2f}"],
-        ["Total:", f"${bill.total_amount:.2f}"]
+        ["Discount:", f"-${bill.discount_amount:.2f}"],
+        ["Total:", f"${bill.total_amount:.2f}"],
     ]
-    
     totals_table = Table(totals_data, colWidths=[100, 100])
     totals_table.setStyle(TableStyle([
         ('ALIGN', (0, 0), (-1, -1), 'RIGHT'),
         ('FONTNAME', (0, -1), (-1, -1), 'Helvetica-Bold'),
-        ('FONTSIZE', (0, -1), (-1, -1), 14),
-        ('GRID', (0, 0), (-1, -1), 1, colors.black)
+        ('GRID', (0, 0), (-1, -1), 1, colors.black),
     ]))
     elements.append(totals_table)
-    
-    # Build PDF
+
     doc.build(elements)
     buffer.seek(0)
-    
     response = HttpResponse(buffer.getvalue(), content_type='application/pdf')
     response['Content-Disposition'] = f'attachment; filename="invoice_{bill.bill_id}.pdf"'
     return response
@@ -299,230 +318,82 @@ def invoice_pdf(request, bill_id):
 def email_invoice(request, bill_id):
     if request.method != 'POST':
         return redirect('invoice-print', bill_id=bill_id)
-    
+
     bill = get_object_or_404(Bill, bill_id=bill_id)
     recipient_email = request.POST.get('email')
-    
+
     if not recipient_email:
-        # Redirect back with error
         return redirect('invoice-print', bill_id=bill_id)
-    
+
     try:
-        # Generate PDF
         buffer = BytesIO()
         doc = SimpleDocTemplate(buffer, pagesize=letter)
         styles = getSampleStyleSheet()
         elements = []
-        
-        # Title
-        title = Paragraph(f"Invoice #{bill.bill_id}", styles['Title'])
-        elements.append(title)
+
+        elements.append(Paragraph(f"Invoice #{bill.bill_id}", styles['Title']))
         elements.append(Spacer(1, 12))
-        
-        # Bill info
+
         bill_info = [
             ["Date:", bill.date.strftime('%Y-%m-%d %H:%M')],
             ["Customer:", bill.customer.name if bill.customer else bill.customer_name],
         ]
         if bill.customer and bill.customer.email:
             bill_info.append(["Email:", bill.customer.email])
-        
+
         bill_table = Table(bill_info, colWidths=[100, 300])
         bill_table.setStyle(TableStyle([
-            ('BACKGROUND', (0, 0), (-1, 0), colors.lightgrey),
-            ('TEXTCOLOR', (0, 0), (-1, 0), colors.black),
-            ('ALIGN', (0, 0), (-1, -1), 'LEFT'),
-            ('FONTNAME', (0, 0), (-1, 0), 'Helvetica-Bold'),
-            ('FONTSIZE', (0, 0), (-1, 0), 12),
-            ('BOTTOMPADDING', (0, 0), (-1, 0), 12),
-            ('BACKGROUND', (0, 1), (-1, -1), colors.white),
-            ('GRID', (0, 0), (-1, -1), 1, colors.black)
+            ('FONTNAME', (0, 0), (0, -1), 'Helvetica-Bold'),
+            ('GRID', (0, 0), (-1, -1), 1, colors.black),
         ]))
         elements.append(bill_table)
         elements.append(Spacer(1, 20))
-        
-        # Products table
+
         data = [['Product', 'Qty', 'Price', 'Total']]
         for item in bill.details.all():
-            data.append([
-                item.product.name,
-                str(item.quantity),
-                f"${item.price:.2f}",
-                f"${item.line_total:.2f}"
-            ])
-        
+            data.append([item.product.name, str(item.quantity), f"${item.price:.2f}", f"${item.line_total:.2f}"])
+
         table = Table(data, colWidths=[200, 50, 80, 80])
         table.setStyle(TableStyle([
             ('BACKGROUND', (0, 0), (-1, 0), colors.lightgrey),
-            ('TEXTCOLOR', (0, 0), (-1, 0), colors.black),
-            ('ALIGN', (0, 0), (-1, -1), 'CENTER'),
             ('FONTNAME', (0, 0), (-1, 0), 'Helvetica-Bold'),
-            ('FONTSIZE', (0, 0), (-1, 0), 12),
-            ('BOTTOMPADDING', (0, 0), (-1, 0), 12),
-            ('BACKGROUND', (0, 1), (-1, -1), colors.white),
-            ('GRID', (0, 0), (-1, -1), 1, colors.black)
+            ('GRID', (0, 0), (-1, -1), 1, colors.black),
         ]))
         elements.append(table)
         elements.append(Spacer(1, 20))
-        
-        # Totals
+
         subtotal = sum(item.line_total for item in bill.details.all())
         vat_amount = subtotal * (bill.vat_percentage / 100)
-        
         totals_data = [
             ["Subtotal:", f"${subtotal:.2f}"],
             [f"VAT ({bill.vat_percentage}%):", f"${vat_amount:.2f}"],
-            ["Discount:", f"${bill.discount_amount:.2f}"],
-            ["Total:", f"${bill.total_amount:.2f}"]
+            ["Discount:", f"-${bill.discount_amount:.2f}"],
+            ["Total:", f"${bill.total_amount:.2f}"],
         ]
-        
         totals_table = Table(totals_data, colWidths=[100, 100])
         totals_table.setStyle(TableStyle([
             ('ALIGN', (0, 0), (-1, -1), 'RIGHT'),
             ('FONTNAME', (0, -1), (-1, -1), 'Helvetica-Bold'),
-            ('FONTSIZE', (0, -1), (-1, -1), 14),
-            ('GRID', (0, 0), (-1, -1), 1, colors.black)
+            ('GRID', (0, 0), (-1, -1), 1, colors.black),
         ]))
         elements.append(totals_table)
-        
-        # Build PDF
+
         doc.build(elements)
         buffer.seek(0)
-        pdf_content = buffer.getvalue()
-        
-        # Send email
-        subject = f'Invoice #{bill.bill_id} from Billing Management System'
-        message = f'Please find attached invoice #{bill.bill_id} for your records.'
+
         email = EmailMessage(
-            subject=subject,
-            body=message,
+            subject=f'Invoice #{bill.bill_id} from Billing Management System',
+            body=f'Please find attached invoice #{bill.bill_id} for your records.',
             from_email=settings.EMAIL_HOST_USER,
             to=[recipient_email],
         )
-        email.attach(f'invoice_{bill.bill_id}.pdf', pdf_content, 'application/pdf')
+        email.attach(f'invoice_{bill.bill_id}.pdf', buffer.getvalue(), 'application/pdf')
         email.send()
-        
-        # Redirect back with success message
-        return redirect('invoice-print', bill_id=bill_id)
-        
-    except Exception as e:
-        # Handle error
-        return redirect('invoice-print', bill_id=bill_id)
 
+    except Exception:
+        pass
 
-@login_required
-def email_invoice(request, bill_id):
-    if request.method != 'POST':
-        return redirect('invoice-print', bill_id=bill_id)
-    
-    bill = get_object_or_404(Bill, bill_id=bill_id)
-    recipient_email = request.POST.get('email')
-    
-    if not recipient_email:
-        # Redirect back with error
-        return redirect('invoice-print', bill_id=bill_id)
-    
-    try:
-        # Generate PDF
-        buffer = BytesIO()
-        doc = SimpleDocTemplate(buffer, pagesize=letter)
-        styles = getSampleStyleSheet()
-        elements = []
-        
-        # Title
-        title = Paragraph(f"Invoice #{bill.bill_id}", styles['Title'])
-        elements.append(title)
-        elements.append(Spacer(1, 12))
-        
-        # Bill info
-        bill_info = [
-            ["Date:", bill.date.strftime('%Y-%m-%d %H:%M')],
-            ["Customer:", bill.customer.name if bill.customer else bill.customer_name],
-        ]
-        if bill.customer and bill.customer.email:
-            bill_info.append(["Email:", bill.customer.email])
-        
-        bill_table = Table(bill_info, colWidths=[100, 300])
-        bill_table.setStyle(TableStyle([
-            ('BACKGROUND', (0, 0), (-1, 0), colors.lightgrey),
-            ('TEXTCOLOR', (0, 0), (-1, 0), colors.black),
-            ('ALIGN', (0, 0), (-1, -1), 'LEFT'),
-            ('FONTNAME', (0, 0), (-1, 0), 'Helvetica-Bold'),
-            ('FONTSIZE', (0, 0), (-1, 0), 12),
-            ('BOTTOMPADDING', (0, 0), (-1, 0), 12),
-            ('BACKGROUND', (0, 1), (-1, -1), colors.white),
-            ('GRID', (0, 0), (-1, -1), 1, colors.black)
-        ]))
-        elements.append(bill_table)
-        elements.append(Spacer(1, 20))
-        
-        # Products table
-        data = [['Product', 'Qty', 'Price', 'Total']]
-        for item in bill.details.all():
-            data.append([
-                item.product.name,
-                str(item.quantity),
-                f"${item.price:.2f}",
-                f"${item.line_total:.2f}"
-            ])
-        
-        table = Table(data, colWidths=[200, 50, 80, 80])
-        table.setStyle(TableStyle([
-            ('BACKGROUND', (0, 0), (-1, 0), colors.lightgrey),
-            ('TEXTCOLOR', (0, 0), (-1, 0), colors.black),
-            ('ALIGN', (0, 0), (-1, -1), 'CENTER'),
-            ('FONTNAME', (0, 0), (-1, 0), 'Helvetica-Bold'),
-            ('FONTSIZE', (0, 0), (-1, 0), 12),
-            ('BOTTOMPADDING', (0, 0), (-1, 0), 12),
-            ('BACKGROUND', (0, 1), (-1, -1), colors.white),
-            ('GRID', (0, 0), (-1, -1), 1, colors.black)
-        ]))
-        elements.append(table)
-        elements.append(Spacer(1, 20))
-        
-        # Totals
-        subtotal = sum(item.line_total for item in bill.details.all())
-        vat_amount = subtotal * (bill.vat_percentage / 100)
-        
-        totals_data = [
-            ["Subtotal:", f"${subtotal:.2f}"],
-            [f"VAT ({bill.vat_percentage}%):", f"${vat_amount:.2f}"],
-            ["Discount:", f"${bill.discount_amount:.2f}"],
-            ["Total:", f"${bill.total_amount:.2f}"]
-        ]
-        
-        totals_table = Table(totals_data, colWidths=[100, 100])
-        totals_table.setStyle(TableStyle([
-            ('ALIGN', (0, 0), (-1, -1), 'RIGHT'),
-            ('FONTNAME', (0, -1), (-1, -1), 'Helvetica-Bold'),
-            ('FONTSIZE', (0, -1), (-1, -1), 14),
-            ('GRID', (0, 0), (-1, -1), 1, colors.black)
-        ]))
-        elements.append(totals_table)
-        
-        # Build PDF
-        doc.build(elements)
-        buffer.seek(0)
-        pdf_content = buffer.getvalue()
-        
-        # Send email
-        subject = f'Invoice #{bill.bill_id} from Billing Management System'
-        message = f'Please find attached invoice #{bill.bill_id} for your records.'
-        email = EmailMessage(
-            subject=subject,
-            body=message,
-            from_email=settings.EMAIL_HOST_USER,
-            to=[recipient_email],
-        )
-        email.attach(f'invoice_{bill.bill_id}.pdf', pdf_content, 'application/pdf')
-        email.send()
-        
-        # Redirect back with success message
-        return redirect('invoice-print', bill_id=bill_id)
-        
-    except Exception as e:
-        # Handle error
-        return redirect('invoice-print', bill_id=bill_id)
+    return redirect('invoice-print', bill_id=bill_id)
 
 
 def login_view(request):
@@ -542,3 +413,18 @@ def login_view(request):
 def logout_view(request):
     logout(request)
     return redirect('login')
+
+
+# Supplier & Stock Purchase page views
+@login_required
+def supplier_page(request):
+    if not request.user.groups.filter(name='Admin').exists():
+        return redirect('dashboard')
+    return render(request, 'billing/suppliers.html', {'page_name': 'suppliers'})
+
+
+@login_required
+def stock_purchase_page(request):
+    if not request.user.groups.filter(name='Admin').exists():
+        return redirect('dashboard')
+    return render(request, 'billing/stock_purchases.html', {'page_name': 'stock_purchases'})
