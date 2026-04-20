@@ -6,8 +6,14 @@ const api = {
     sales: '/api/sales/',
 };
 
+function getCsrfToken() {
+    return document.cookie.split(';').map(c => c.trim()).find(c => c.startsWith('csrftoken='))?.split('=')[1] || '';
+}
+
 async function apiRequest(url, method = 'GET', body = null) {
-    const options = { method, headers: { 'Content-Type': 'application/json' } };
+    const headers = { 'Content-Type': 'application/json' };
+    if (method !== 'GET') headers['X-CSRFToken'] = getCsrfToken();
+    const options = { method, headers };
     if (body) options.body = JSON.stringify(body);
     const response = await fetch(url, options);
     if (!response.ok) {
