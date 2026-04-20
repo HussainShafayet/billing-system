@@ -1,3 +1,4 @@
+import json
 from io import BytesIO
 
 from django.core.mail import EmailMessage
@@ -171,6 +172,11 @@ def dashboard(request):
         total=Sum('total_amount')
     ).order_by('month')[:12]
 
+    monthly_sales_json = json.dumps([
+        {'month': item['month'].isoformat(), 'total': float(item['total'])}
+        for item in monthly_sales
+    ])
+
     return render(request, 'billing/dashboard.html', {
         'total_products': total_products,
         'total_customers': total_customers,
@@ -178,7 +184,7 @@ def dashboard(request):
         'total_sales': total_sales,
         'recent_bills': recent_bills,
         'low_stock_products': low_stock_products,
-        'monthly_sales': list(monthly_sales),
+        'monthly_sales_json': monthly_sales_json,
     })
 
 
@@ -296,7 +302,7 @@ def invoice_pdf(request, bill_id):
 
     data = [['Product', 'Qty', 'Price', 'Total']]
     for item in bill.details.all():
-        data.append([item.product.name, str(item.quantity), f"${item.price:.2f}", f"${item.line_total:.2f}"])
+        data.append([item.product.name, str(item.quantity), f"৳{item.price:.2f}", f"৳{item.line_total:.2f}"])
 
     table = Table(data, colWidths=[200, 50, 80, 80])
     table.setStyle(TableStyle([
@@ -310,10 +316,10 @@ def invoice_pdf(request, bill_id):
     subtotal = sum(item.line_total for item in bill.details.all())
     vat_amount = subtotal * (bill.vat_percentage / 100)
     totals_data = [
-        ["Subtotal:", f"${subtotal:.2f}"],
-        [f"VAT ({bill.vat_percentage}%):", f"${vat_amount:.2f}"],
-        ["Discount:", f"-${bill.discount_amount:.2f}"],
-        ["Total:", f"${bill.total_amount:.2f}"],
+        ["Subtotal:", f"৳{subtotal:.2f}"],
+        [f"VAT ({bill.vat_percentage}%):", f"৳{vat_amount:.2f}"],
+        ["Discount:", f"-৳{bill.discount_amount:.2f}"],
+        ["Total:", f"৳{bill.total_amount:.2f}"],
     ]
     totals_table = Table(totals_data, colWidths=[100, 100])
     totals_table.setStyle(TableStyle([
@@ -367,7 +373,7 @@ def email_invoice(request, bill_id):
 
         data = [['Product', 'Qty', 'Price', 'Total']]
         for item in bill.details.all():
-            data.append([item.product.name, str(item.quantity), f"${item.price:.2f}", f"${item.line_total:.2f}"])
+            data.append([item.product.name, str(item.quantity), f"৳{item.price:.2f}", f"৳{item.line_total:.2f}"])
 
         table = Table(data, colWidths=[200, 50, 80, 80])
         table.setStyle(TableStyle([
@@ -381,10 +387,10 @@ def email_invoice(request, bill_id):
         subtotal = sum(item.line_total for item in bill.details.all())
         vat_amount = subtotal * (bill.vat_percentage / 100)
         totals_data = [
-            ["Subtotal:", f"${subtotal:.2f}"],
-            [f"VAT ({bill.vat_percentage}%):", f"${vat_amount:.2f}"],
-            ["Discount:", f"-${bill.discount_amount:.2f}"],
-            ["Total:", f"${bill.total_amount:.2f}"],
+            ["Subtotal:", f"৳{subtotal:.2f}"],
+            [f"VAT ({bill.vat_percentage}%):", f"৳{vat_amount:.2f}"],
+            ["Discount:", f"-৳{bill.discount_amount:.2f}"],
+            ["Total:", f"৳{bill.total_amount:.2f}"],
         ]
         totals_table = Table(totals_data, colWidths=[100, 100])
         totals_table.setStyle(TableStyle([

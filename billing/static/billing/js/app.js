@@ -44,7 +44,7 @@ function renderProductTable(products) {
             <td>${product.name}</td>
             <td>${product.barcode || '-'}</td>
             <td>${product.category || '-'}</td>
-            <td>$${formatMoney(product.price)}</td>
+            <td>৳${formatMoney(product.price)}</td>
             <td>${product.stock_quantity}</td>
             <td>
                 <button onclick="editProduct(${product.product_id})">Edit</button>
@@ -160,7 +160,7 @@ async function renderSalesChart(monthlySales) {
                     beginAtZero: true,
                     ticks: {
                         callback: function(value) {
-                            return '$' + value.toFixed(2);
+                            return '৳' + value.toFixed(2);
                         }
                     }
                 }
@@ -183,7 +183,7 @@ async function renderSalesHistory() {
             <td>${bill.bill_id}</td>
             <td>${bill.customer_name}</td>
             <td>${new Date(bill.date).toLocaleString()}</td>
-            <td>$${formatMoney(bill.total_amount)}</td>
+            <td>৳${formatMoney(bill.total_amount)}</td>
             <td><a class="button" href="/invoice/${bill.bill_id}/">View Invoice</a></td>
         </tr>
     `).join('');
@@ -204,7 +204,7 @@ async function initSalesHistoryPage() {
                     <td>${bill.bill_id}</td>
                     <td>${bill.customer_name}</td>
                     <td>${new Date(bill.date).toLocaleString()}</td>
-                    <td>$${formatMoney(bill.total_amount)}</td>
+                    <td>৳${formatMoney(bill.total_amount)}</td>
                     <td><a class="button" href="/invoice/${bill.bill_id}/">View Invoice</a></td>
                 </tr>
             `).join('');

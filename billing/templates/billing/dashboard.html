@@ -1,7 +1,7 @@
 {% extends 'billing/base.html' %}
 
 {% block content %}
-<script type="application/json" id="monthly-sales-data">{{ monthly_sales|safe }}</script>
+<script type="application/json" id="monthly-sales-data">{{ monthly_sales_json|safe }}</script>
 <section class="panel cards">
     <div class="card">
         <span class="card-title">Total Products</span>
@@ -13,11 +13,11 @@
     </div>
     <div class="card">
         <span class="card-title">Today's Sales</span>
-        <strong>${{ today_sales|floatformat:2 }}</strong>
+        <strong>৳{{ today_sales|floatformat:2 }}</strong>
     </div>
     <div class="card">
         <span class="card-title">Total Sales</span>
-        <strong>${{ total_sales|floatformat:2 }}</strong>
+        <strong>৳{{ total_sales|floatformat:2 }}</strong>
     </div>
 </section>
 
@@ -39,7 +39,7 @@
                 <td>{{ bill.bill_id }}</td>
                 <td>{{ bill.customer.name|default:bill.customer_name }}</td>
                 <td>{{ bill.date|date:'M d, Y H:i' }}</td>
-                <td>${{ bill.total_amount|floatformat:2 }}</td>
+                <td>৳{{ bill.total_amount|floatformat:2 }}</td>
                 <td><a class="button" href="/invoice/{{ bill.bill_id }}/">View</a></td>
             </tr>
             {% endfor %}

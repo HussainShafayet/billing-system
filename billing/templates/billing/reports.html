@@ -16,7 +16,7 @@
 <section class="panel cards">
     <div class="card">
         <span class="card-title">Total Sales</span>
-        <strong>${{ total_sales|floatformat:2 }}</strong>
+        <strong>৳{{ total_sales|floatformat:2 }}</strong>
     </div>
     <div class="card">
         <span class="card-title">Total Bills</span>
@@ -24,7 +24,7 @@
     </div>
     <div class="card">
         <span class="card-title">Average Bill</span>
-        <strong>${{ avg_bill|floatformat:2 }}</strong>
+        <strong>৳{{ avg_bill|floatformat:2 }}</strong>
     </div>
 </section>
 
@@ -43,7 +43,7 @@
             <tr>
                 <td>{{ product.product__name }}</td>
                 <td>{{ product.total_quantity }}</td>
-                <td>${{ product.total_revenue|floatformat:2 }}</td>
+                <td>৳{{ product.total_revenue|floatformat:2 }}</td>
             </tr>
             {% endfor %}
         </tbody>
@@ -64,7 +64,7 @@
             {% for customer in customer_sales %}
             <tr>
                 <td>{{ customer.customer_name }}</td>
-                <td>${{ customer.total_spent|floatformat:2 }}</td>
+                <td>৳{{ customer.total_spent|floatformat:2 }}</td>
                 <td>{{ customer.bill_count }}</td>
             </tr>
             {% endfor %}

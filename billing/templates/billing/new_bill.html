@@ -27,7 +27,7 @@
             <input id="vat_percentage" name="vat_percentage" type="number" min="0" max="100" step="0.01" value="0" />
         </div>
         <div>
-            <label for="discount_amount">Discount ($)</label>
+            <label for="discount_amount">Discount (৳)</label>
             <input id="discount_amount" name="discount_amount" type="number" min="0" step="0.01" value="0" />
         </div>
     </div>
@@ -78,10 +78,10 @@
     </table>
     <div id="invoice-empty" class="invoice-empty">No items added yet.</div>
     <div class="invoice-summary">
-        <div class="summary-row"><span>Subtotal:</span><strong id="invoice-subtotal">$0.00</strong></div>
-        <div class="summary-row"><span>VAT:</span><strong id="invoice-vat">$0.00</strong></div>
-        <div class="summary-row"><span>Discount:</span><strong id="invoice-discount">$0.00</strong></div>
-        <div class="summary-row total-row"><span>Total:</span><strong id="invoice-total">$0.00</strong></div>
+        <div class="summary-row"><span>Subtotal:</span><strong id="invoice-subtotal">৳0.00</strong></div>
+        <div class="summary-row"><span>VAT:</span><strong id="invoice-vat">৳0.00</strong></div>
+        <div class="summary-row"><span>Discount:</span><strong id="invoice-discount">৳0.00</strong></div>
+        <div class="summary-row total-row"><span>Total:</span><strong id="invoice-total">৳0.00</strong></div>
     </div>
     <button id="save-bill" type="button" class="save-bill-btn">Save Bill &nbsp;<kbd>Ctrl+S</kbd></button>
 </section>
@@ -133,7 +133,7 @@ function showSuggestions(query) {
     dropdown.innerHTML = matches.map((p, i) => `
         <div class="product-dropdown-item" data-idx="${i}" data-id="${p.product_id}">
             <span class="item-name">${p.name}</span>
-            <span class="item-meta">$${parseFloat(p.price).toFixed(2)} · stock: ${p.stock_quantity}</span>
+            <span class="item-meta">৳${parseFloat(p.price).toFixed(2)} · stock: ${p.stock_quantity}</span>
         </div>
     `).join('');
     dropdown._matches = matches;
@@ -189,7 +189,7 @@ function selectProduct(product) {
     searchInput.value = product.name;
     dropdown.style.display = 'none';
     document.getElementById('selected-product-info').innerHTML =
-        `<span class="info-price">$${parseFloat(product.price).toFixed(2)}</span>` +
+        `<span class="info-price">৳${parseFloat(product.price).toFixed(2)}</span>` +
         `<span class="info-stock ${product.stock_quantity < 5 ? 'low-stock' : ''}">` +
         `Stock: ${product.stock_quantity}</span>`;
     document.getElementById('quantity').focus();
@@ -291,8 +291,8 @@ function renderLines() {
             <tr>
                 <td>${item.product_name}</td>
                 <td>${item.quantity}</td>
-                <td>$${item.price.toFixed(2)}</td>
-                <td>$${item.line_total.toFixed(2)}</td>
+                <td>৳${item.price.toFixed(2)}</td>
+                <td>৳${item.line_total.toFixed(2)}</td>
                 <td><button onclick="removeLine(${i})" class="remove-btn" title="Remove">✕</button></td>
             </tr>
         `).join('');
@@ -304,10 +304,10 @@ function renderLines() {
     const vatAmt = subtotal * (vat / 100);
     const total = Math.max(subtotal + vatAmt - discount, 0);
 
-    document.getElementById('invoice-subtotal').textContent = '$' + subtotal.toFixed(2);
-    document.getElementById('invoice-vat').textContent = '$' + vatAmt.toFixed(2);
-    document.getElementById('invoice-discount').textContent = '$' + discount.toFixed(2);
-    document.getElementById('invoice-total').textContent = '$' + total.toFixed(2);
+    document.getElementById('invoice-subtotal').textContent = '৳' + subtotal.toFixed(2);
+    document.getElementById('invoice-vat').textContent = '৳' + vatAmt.toFixed(2);
+    document.getElementById('invoice-discount').textContent = '৳' + discount.toFixed(2);
+    document.getElementById('invoice-total').textContent = '৳' + total.toFixed(2);
 }
 
 // ── Save bill ──────────────────────────────────────────

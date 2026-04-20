@@ -57,8 +57,8 @@
                 <td>{{ forloop.counter }}</td>
                 <td>{{ item.product.name }}</td>
                 <td class="text-right">{{ item.quantity }}</td>
-                <td class="text-right">${{ item.price|floatformat:2 }}</td>
-                <td class="text-right">${{ item.line_total|floatformat:2 }}</td>
+                <td class="text-right">৳{{ item.price|floatformat:2 }}</td>
+                <td class="text-right">৳{{ item.line_total|floatformat:2 }}</td>
             </tr>
             {% endfor %}
         </tbody>
@@ -66,14 +66,14 @@
 
     <!-- Totals -->
     <div class="invoice-totals">
-        <div class="totals-row"><span>Subtotal</span><span>${{ subtotal|floatformat:2 }}</span></div>
+        <div class="totals-row"><span>Subtotal</span><span>৳{{ subtotal|floatformat:2 }}</span></div>
         {% if bill.vat_percentage %}
-        <div class="totals-row"><span>VAT ({{ bill.vat_percentage }}%)</span><span>${{ vat_amount|floatformat:2 }}</span></div>
+        <div class="totals-row"><span>VAT ({{ bill.vat_percentage }}%)</span><span>৳{{ vat_amount|floatformat:2 }}</span></div>
         {% endif %}
         {% if bill.discount_amount %}
-        <div class="totals-row"><span>Discount</span><span>-${{ bill.discount_amount|floatformat:2 }}</span></div>
+        <div class="totals-row"><span>Discount</span><span>-৳{{ bill.discount_amount|floatformat:2 }}</span></div>
         {% endif %}
-        <div class="totals-row grand-total"><span>Total</span><span>${{ bill.total_amount|floatformat:2 }}</span></div>
+        <div class="totals-row grand-total"><span>Total</span><span>৳{{ bill.total_amount|floatformat:2 }}</span></div>
     </div>
 
     <!-- Footer note (print only) -->

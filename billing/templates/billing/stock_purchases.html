@@ -81,8 +81,8 @@ async function loadPurchases() {
             <td>${p.supplier_name}</td>
             <td>${p.product_name}</td>
             <td>${p.quantity}</td>
-            <td>$${parseFloat(p.cost_price).toFixed(2)}</td>
-            <td>$${parseFloat(p.total_cost).toFixed(2)}</td>
+            <td>৳${parseFloat(p.cost_price).toFixed(2)}</td>
+            <td>৳${parseFloat(p.total_cost).toFixed(2)}</td>
             <td>${p.notes || '-'}</td>
             <td>
                 <button onclick="deletePurchase(${p.purchase_id})" class="danger-button">Delete</button>
