@@ -103,16 +103,20 @@ let suggestionIndex = -1;
 
 // ── Bootstrap ──────────────────────────────────────────
 async function init() {
-    const [pRes, cRes] = await Promise.all([fetch(PRODUCTS_API), fetch(CUSTOMERS_API)]);
-    allProducts = await pRes.json();
-    allProducts = allProducts.results || allProducts;
+    try {
+        const [pRes, cRes] = await Promise.all([fetch(PRODUCTS_API), fetch(CUSTOMERS_API)]);
+        allProducts = await pRes.json();
+        allProducts = allProducts.results || allProducts;
 
-    const customers = await cRes.json();
-    const cList = customers.results || customers;
-    const sel = document.getElementById('customer_select');
-    cList.forEach(c => {
-        sel.innerHTML += `<option value="${c.customer_id}">${c.name}</option>`;
-    });
+        const customers = await cRes.json();
+        const cList = customers.results || customers;
+        const sel = document.getElementById('customer_select');
+        cList.forEach(c => {
+            sel.innerHTML += `<option value="${c.customer_id}">${c.name}</option>`;
+        });
+    } catch (err) {
+        alert('Failed to load products/customers. Please refresh the page.');
+    }
 }
 
 // ── Product autocomplete ───────────────────────────────
@@ -243,13 +247,14 @@ function addLine(fromBarcode = false) {
     }
     const qty = parseInt(document.getElementById('quantity').value, 10) || 1;
     if (qty < 1) { alert('Quantity must be at least 1.'); return; }
-    if (selectedProduct.stock_quantity < qty) {
-        alert(`Not enough stock. Available: ${selectedProduct.stock_quantity}`);
-        return;
-    }
 
     // Merge with existing line if same product
     const existing = invoiceItems.find(i => i.product === selectedProduct.product_id);
+    const totalQty = (existing ? existing.quantity : 0) + qty;
+    if (selectedProduct.stock_quantity < totalQty) {
+        alert(`Not enough stock. Available: ${selectedProduct.stock_quantity}, already in cart: ${existing ? existing.quantity : 0}`);
+        return;
+    }
     if (existing) {
         existing.quantity += qty;
         existing.line_total = existing.quantity * existing.price;
