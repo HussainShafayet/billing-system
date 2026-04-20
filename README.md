@@ -1,99 +1,439 @@
 # Billing Management System
 
-A full-featured billing and inventory management system built with Django and Django REST Framework. Designed for small retail businesses to manage products, customers, suppliers, invoices, stock, and sales reports from a single web interface.
+একটি সম্পূর্ণ বিলিং ও ইনভেন্টরি ম্যানেজমেন্ট সিস্টেম — ছোট ও মাঝারি ব্যবসার জন্য তৈরি। পণ্য, কাস্টমার, সাপ্লায়ার, ইনভয়েস, স্টক এবং সেলস রিপোর্ট একটি ওয়েব অ্যাপ থেকে পরিচালনা করুন।
 
 ---
 
-## Table of Contents
+## বিষয়সূচি
 
-1. [Project Overview](#project-overview)
-2. [Features](#features)
-3. [Tech Stack](#tech-stack)
-4. [Database Schema](#database-schema)
-5. [API Endpoints](#api-endpoints)
-6. [Setup & Installation](#setup--installation)
-7. [Configuration](#configuration)
-8. [User Manual](#user-manual)
-9. [Running Tests](#running-tests)
-10. [Known Limitations](#known-limitations)
-
----
-
-## Project Overview
-
-This system provides a complete point-of-sale and inventory management solution. Staff can create bills quickly using barcode lookup and keyboard shortcuts. Admins can manage products, suppliers, stock purchases, and view detailed sales reports. Invoices can be printed or emailed as PDF attachments directly from the system.
+1. [সিস্টেমের বৈশিষ্ট্য](#সিস্টেমের-বৈশিষ্ট্য)
+2. [প্রয়োজনীয় সফটওয়্যার](#প্রয়োজনীয়-সফটওয়্যার)
+3. [ইনস্টলেশন গাইড (ধাপে ধাপে)](#ইনস্টলেশন-গাইড)
+4. [কনফিগারেশন](#কনফিগারেশন)
+5. [প্রথমবার চালু করার পর করণীয়](#প্রথমবার-চালু-করার-পর-করণীয়)
+6. [ব্যবহার নির্দেশিকা](#ব্যবহার-নির্দেশিকা)
+7. [ইউজার রোল ও পারমিশন](#ইউজার-রোল-ও-পারমিশন)
+8. [টেক স্ট্যাক](#টেক-স্ট্যাক)
+9. [ডেটাবেস স্ট্রাকচার](#ডেটাবেস-স্ট্রাকচার)
+10. [API রেফারেন্স](#api-রেফারেন্স)
+11. [টেস্ট রান করা](#টেস্ট-রান-করা)
+12. [সীমাবদ্ধতা](#সীমাবদ্ধতা)
 
 ---
 
-## Features
+## সিস্টেমের বৈশিষ্ট্য
 
-### Product Management
-- Add, edit, delete products with name, category, description, price, barcode, and stock quantity
-- Barcode field with database index for fast lookup
-- Low-stock alerts on dashboard (products with fewer than 10 units)
+### ড্যাশবোর্ড
+- আজকের বিক্রয় ও সর্বমোট বিক্রয়
+- মোট পণ্য ও কাস্টমার সংখ্যা
+- সর্বশেষ ৫টি বিল
+- কম স্টক আলার্ট (১০-এর নিচে যেকোনো পণ্য)
+- মাসিক বিক্রয় চার্ট
 
-### Customer Management
-- Maintain a customer database with name, email, phone, and address
-- Link customers to invoices or use a one-off guest name
+### পণ্য ব্যবস্থাপনা
+- পণ্য যোগ, সম্পাদনা, মুছে ফেলা
+- নাম, ক্যাটাগরি, বারকোড, দাম, স্টক পরিমাণ
+- নাম ও ক্যাটাগরি দিয়ে সার্চ
 
-### Supplier Management
-- Manage suppliers with name, company, email, phone, and address
-- Record stock purchase history per supplier
+### কাস্টমার ব্যবস্থাপনা
+- কাস্টমার ডেটাবেজ — নাম, ইমেইল, ফোন, ঠিকানা
+- বিলে রেজিস্টার্ড কাস্টমার বা ওয়াক-ইন নাম উভয়ই ব্যবহার করা যায়
 
-### Billing & Invoicing
-- Create invoices with multiple line items
-- VAT percentage and flat discount support per bill
-- Automatic line total, subtotal, VAT, and grand total calculation
-- Barcode/product code search on the billing page
-- Autocomplete product suggestions while typing
-- Keyboard shortcuts for faster cashier workflow (F2, Ctrl+S, Esc, Enter)
-- Print-friendly invoice with company logo, address, and itemized table
-- Email invoice as PDF attachment directly to the customer
-- Download invoice as PDF
+### বিল তৈরি ও ইনভয়েস
+- একাধিক পণ্য দিয়ে বিল তৈরি
+- VAT % এবং ফ্ল্যাট ডিসকাউন্ট সাপোর্ট
+- বারকোড স্ক্যান করে পণ্য যোগ
+- প্রোডাক্ট অটোকমপ্লিট সার্চ
+- কীবোর্ড শর্টকাট (F2, Enter, Ctrl+S, Esc)
+- ইনভয়েস প্রিন্ট, PDF ডাউনলোড, ইমেইলে পাঠানো
 
-### Stock Management
-- Stock is automatically reduced on bill creation and restored on bill deletion
-- Stock is increased when a stock purchase is recorded, reduced when a purchase is deleted
-- Atomic bill creation — if any item fails (e.g., insufficient stock), all changes are rolled back
+### স্টক ব্যবস্থাপনা
+- বিল তৈরিতে স্টক স্বয়ংক্রিয়ভাবে কমে
+- বিল মুছলে স্টক ফিরে আসে
+- স্টক পার্চেজ রেকর্ড করলে স্টক বাড়ে
+- পার্চেজ মুছলে স্টক আবার কমে
 
-### Reports & Analytics (Admin only)
-- Date-range filtered sales reports
-- Total sales, total bills, average bill value
-- Top 10 products by revenue
-- Top 10 customers by total spend
+### সাপ্লায়ার ব্যবস্থাপনা
+- সাপ্লায়ার যোগ, সম্পাদনা, মুছে ফেলা
+- কোন সাপ্লায়ার থেকে কতটুকু মাল কেনা হয়েছে তার রেকর্ড
 
-### Dashboard
-- Today's sales, all-time total sales
-- Total product and customer counts
-- 5 most recent bills
-- Low-stock product alerts
-- Monthly sales chart
-
-### Authentication & Authorization
-- Session-based login/logout
-- All pages and API endpoints require authentication
-- Admin group: full access (products, suppliers, stock purchases, reports)
-- Staff (non-Admin): access to dashboard, billing, sales history only
+### রিপোর্ট (শুধু অ্যাডমিন)
+- তারিখ ফিল্টার করে সেলস রিপোর্ট
+- টপ ১০ পণ্য (রেভিনিউ অনুযায়ী)
+- টপ ১০ কাস্টমার (মোট খরচ অনুযায়ী)
 
 ---
 
-## Tech Stack
+## প্রয়োজনীয় সফটওয়্যার
 
-| Layer        | Technology                          |
-|--------------|-------------------------------------|
-| Backend      | Django 6.0.4, Python 3.12+          |
-| API          | Django REST Framework 3.17.1        |
-| Database     | SQLite (default) / MySQL (optional) |
-| PDF          | ReportLab 4.4.10                    |
-| Email        | Django email (SMTP / Gmail)         |
-| Frontend     | Vanilla JS, CSS (no framework)      |
-| Auth         | Django session authentication       |
+প্রজেক্ট চালানোর আগে নিচের সফটওয়্যারগুলো আপনার কম্পিউটারে থাকতে হবে:
+
+| সফটওয়্যার | ন্যূনতম ভার্সন | ডাউনলোড লিংক |
+|------------|---------------|--------------|
+| Python | 3.10+ | https://www.python.org/downloads/ |
+| Git | যেকোনো | https://git-scm.com/downloads |
+
+> **Python ইনস্টল হয়েছে কিনা চেক করুন:** টার্মিনাল বা Command Prompt খুলে `python --version` লিখুন। যদি `Python 3.x.x` দেখায় তাহলে ঠিক আছে।
 
 ---
 
-## Database Schema
+## ইনস্টলেশন গাইড
 
-### ER Diagram (ASCII)
+### ধাপ ১ — প্রজেক্ট ডাউনলোড করুন
+
+টার্মিনাল খুলুন এবং নিচের কমান্ড রান করুন:
+
+```bash
+git clone https://github.com/your-username/billing-system.git
+cd billing-system
+```
+
+> **Windows ব্যবহারকারী:** Command Prompt বা PowerShell খুলুন। Start মেনু → "cmd" লিখুন → Enter।
+
+---
+
+### ধাপ ২ — Virtual Environment তৈরি করুন
+
+Virtual Environment মানে হলো এই প্রজেক্টের জন্য আলাদা একটি Python পরিবেশ তৈরি করা, যাতে অন্য প্রজেক্টের সাথে conflict না হয়।
+
+**Linux / macOS:**
+```bash
+python -m venv venv
+source venv/bin/activate
+```
+
+**Windows:**
+```bash
+python -m venv venv
+venv\Scripts\activate
+```
+
+সফল হলে টার্মিনালে `(venv)` লেখা দেখাবে।
+
+---
+
+### ধাপ ৩ — প্যাকেজ ইনস্টল করুন
+
+```bash
+pip install -r requirements.txt
+```
+
+এই কমান্ডটি প্রজেক্টের সব প্রয়োজনীয় লাইব্রেরি ইনস্টল করবে। ইন্টারনেট কানেকশন লাগবে।
+
+---
+
+### ধাপ ৪ — কোম্পানির তথ্য সেট করুন
+
+`core/settings.py` ফাইল খুলুন এবং নিচের অংশটি আপনার তথ্য দিয়ে পরিবর্তন করুন:
+
+```python
+COMPANY_NAME    = 'আপনার কোম্পানির নাম'
+COMPANY_ADDRESS = 'আপনার ঠিকানা, ঢাকা, বাংলাদেশ'
+COMPANY_PHONE   = '+880 1700 000000'
+COMPANY_EMAIL   = 'info@yourcompany.com'
+```
+
+> এই তথ্যগুলো প্রিন্ট করা ইনভয়েসে দেখাবে।
+
+---
+
+### ধাপ ৫ — ডেটাবেজ তৈরি করুন
+
+```bash
+python manage.py migrate
+```
+
+এই কমান্ডটি সব ডেটাবেজ টেবিল তৈরি করবে।
+
+---
+
+### ধাপ ৬ — অ্যাডমিন অ্যাকাউন্ট তৈরি করুন
+
+```bash
+python manage.py createsuperuser
+```
+
+কমান্ড রান করলে পর্যায়ক্রমে জিজ্ঞেস করবে:
+- **Username:** আপনার পছন্দের ইউজারনেম (যেমন: `admin`)
+- **Email:** আপনার ইমেইল (ঐচ্ছিক, এন্টার দিয়ে এড়িয়ে যেতে পারেন)
+- **Password:** পাসওয়ার্ড (টাইপ করলে দেখাবে না — এটা স্বাভাবিক)
+
+---
+
+### ধাপ ৭ — Admin গ্রুপ তৈরি করুন
+
+সিস্টেমে দুই ধরনের ইউজার আছে — **Admin** ও **Staff**। নতুন ইউজার তৈরি করে Admin গ্রুপে যোগ দেওয়া না হলে সে কিছু পেজ দেখতে পাবে না।
+
+নিচের কমান্ড রান করুন:
+
+```bash
+python manage.py shell
+```
+
+তারপর এই কোড পেস্ট করুন এবং Enter দিন:
+
+```python
+from django.contrib.auth.models import Group, User
+
+# Admin গ্রুপ তৈরি করুন
+admin_group, _ = Group.objects.get_or_create(name='Admin')
+
+# আপনার superuser কে Admin গ্রুপে যোগ করুন (username পরিবর্তন করুন)
+user = User.objects.get(username='admin')
+user.groups.add(admin_group)
+print("Admin গ্রুপ সেটআপ সম্পন্ন!")
+exit()
+```
+
+> `username='admin'` এর জায়গায় আপনার ধাপ ৬-এ দেওয়া username লিখুন।
+
+---
+
+### ধাপ ৮ — সার্ভার চালু করুন
+
+```bash
+python manage.py runserver
+```
+
+এখন ব্রাউজার খুলুন এবং যান: **http://127.0.0.1:8000**
+
+লগইন পেজ দেখাবে। ধাপ ৬-এ তৈরি করা username ও password দিয়ে লগইন করুন।
+
+---
+
+## কনফিগারেশন
+
+### ইমেইল সেটআপ (ইনভয়েস ইমেইলে পাঠাতে)
+
+`core/settings.py` তে নিচের অংশ পরিবর্তন করুন:
+
+```python
+EMAIL_HOST_USER     = 'youremail@gmail.com'
+EMAIL_HOST_PASSWORD = 'your-app-password'
+```
+
+**Gmail App Password তৈরির পদ্ধতি:**
+1. Google Account → Security → 2-Step Verification চালু করুন
+2. Security → App Passwords → নতুন App Password তৈরি করুন ("Mail" সিলেক্ট করুন)
+3. ১৬ সংখ্যার পাসওয়ার্ড কপি করে `EMAIL_HOST_PASSWORD` তে বসান
+
+> সাধারণ Gmail পাসওয়ার্ড দিলে কাজ করবে না — App Password ব্যবহার করতে হবে।
+
+---
+
+### MySQL ডেটাবেজ ব্যবহার করতে চাইলে (ঐচ্ছিক)
+
+ডিফল্টে SQLite ব্যবহার হয় যা ছোট ব্যবসার জন্য যথেষ্ট। বড় ব্যবসার জন্য MySQL ব্যবহার করতে পারেন।
+
+প্রথমে MySQL ইনস্টল করা থাকলে একটি ডেটাবেজ তৈরি করুন:
+```sql
+CREATE DATABASE billing_db CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+```
+
+তারপর `core/settings.py` তে `DATABASES` পরিবর্তন করুন:
+```python
+DATABASES = {
+    'default': {
+        'ENGINE': 'django.db.backends.mysql',
+        'NAME': 'billing_db',
+        'USER': 'root',
+        'PASSWORD': 'আপনার_mysql_পাসওয়ার্ড',
+        'HOST': 'localhost',
+        'PORT': '3306',
+    }
+}
+```
+
+---
+
+## প্রথমবার চালু করার পর করণীয়
+
+সিস্টেম চালু হওয়ার পর নিচের ক্রমে কাজ করুন:
+
+1. **পণ্য যোগ করুন** → Products পেজে যান → ফর্ম পূরণ করুন
+2. **কাস্টমার যোগ করুন** (ঐচ্ছিক) → কাস্টমার ডেটাবেজ থাকলে আগেই যোগ করুন
+3. **সাপ্লায়ার যোগ করুন** → Suppliers পেজে যান
+4. **স্টক পার্চেজ রেকর্ড করুন** → Stock Purchases পেজে সাপ্লায়ার থেকে মাল কেনার তথ্য দিন
+5. **বিল তৈরি করুন** → New Bill পেজে যান
+
+---
+
+## ব্যবহার নির্দেশিকা
+
+### লগইন করুন
+
+`http://127.0.0.1:8000` খুলুন → username ও password দিয়ে Sign In করুন।
+
+---
+
+### ড্যাশবোর্ড
+
+লগইন করলে প্রথমে ড্যাশবোর্ড দেখাবে। এখানে একনজরে ব্যবসার পুরো চিত্র দেখা যায়:
+
+- **আজকের বিক্রয়** — আজ মোট কত টাকার বিল হয়েছে
+- **সর্বমোট বিক্রয়** — এখন পর্যন্ত মোট রেভিনিউ
+- **সাম্প্রতিক বিল** — শেষ ৫টি বিলের তালিকা
+- **কম স্টক সতর্কতা** — যেসব পণ্যের স্টক ১০-এর নিচে
+- **মাসিক চার্ট** — মাস অনুযায়ী বিক্রয়ের গ্রাফ
+
+---
+
+### নতুন বিল তৈরি
+
+নেভিগেশন থেকে **New Bill** ক্লিক করুন।
+
+**ধাপ ১ — কাস্টমার নির্বাচন করুন**
+- ড্রপডাউন থেকে রেজিস্টার্ড কাস্টমার বেছে নিন, **অথবা**
+- "Or Enter Name" বক্সে সরাসরি নাম লিখুন (ওয়াক-ইন কাস্টমারের জন্য)
+
+**ধাপ ২ — VAT ও ডিসকাউন্ট (ঐচ্ছিক)**
+- VAT % লিখুন (যেমন: `5` মানে ৫%)
+- ডিসকাউন্ট টাকার অঙ্কে লিখুন (যেমন: `50` মানে ৫০ টাকা ছাড়)
+
+**ধাপ ৩ — পণ্য যোগ করুন**
+- **Product Search** বক্সে পণ্যের নাম বা ক্যাটাগরি টাইপ করুন
+- ড্রপডাউন থেকে পছন্দের পণ্যটি ক্লিক করুন
+- পরিমাণ (Quantity) লিখুন
+- **Add Item** ক্লিক করুন
+- একাধিক পণ্যের জন্য এই ধাপ পুনরায় করুন
+
+**ধাপ ৪ — বিল সেভ করুন**
+- নিচে Invoice Preview তে সব আইটেম, মোট, VAT, ডিসকাউন্ট দেখাবে
+- **Save Bill** ক্লিক করুন (বা Ctrl+S চাপুন)
+- ইনভয়েস পেজে redirect হবে
+
+**কীবোর্ড শর্টকাট:**
+
+| শর্টকাট | কাজ |
+|---------|-----|
+| `F2` | বারকোড সার্চ বক্সে যান |
+| `↑` `↓` | সাজেশন ড্রপডাউনে নেভিগেট করুন |
+| `Enter` | পণ্য সিলেক্ট করুন / আইটেম যোগ করুন |
+| `Ctrl+S` | বিল সেভ করুন |
+| `Esc` | সার্চ ক্লিয়ার করুন |
+
+**বারকোড স্ক্যানার ব্যবহার:**
+- F2 চেপে বারকোড বক্সে যান
+- বারকোড স্ক্যান করুন বা টাইপ করুন → Enter চাপুন
+- পণ্য স্বয়ংক্রিয়ভাবে বিলে যোগ হবে
+
+---
+
+### ইনভয়েস
+
+বিল সেভ হওয়ার পর ইনভয়েস পেজ দেখাবে। এখান থেকে:
+
+- **Print Invoice** — ব্রাউজার প্রিন্ট ডায়ালগ খুলবে। কোম্পানির তথ্য সহ পরিষ্কার ইনভয়েস প্রিন্ট হবে।
+- **Download PDF** — ইনভয়েস PDF ফাইল হিসেবে ডাউনলোড হবে।
+- **Email Invoice** — কাস্টমারের ইমেইল দিন → Send করুন। PDF attachment সহ ইমেইল যাবে।
+
+---
+
+### পণ্য ব্যবস্থাপনা (Admin)
+
+নেভিগেশন থেকে **Products** ক্লিক করুন।
+
+- **পণ্য যোগ করতে:** ফর্মে নাম, বারকোড, ক্যাটাগরি, দাম, স্টক পরিমাণ লিখুন → Save Product
+- **পণ্য সম্পাদনা করতে:** টেবিলে পণ্যের পাশে **Edit** ক্লিক করুন → তথ্য পরিবর্তন করুন → Save
+- **পণ্য মুছতে:** **Delete** ক্লিক করুন → নিশ্চিত করুন
+  > ⚠️ কোনো বিলে বা স্টক পার্চেজে ব্যবহৃত পণ্য মোছা যাবে না
+- **সার্চ:** উপরের সার্চ বক্সে নাম বা ক্যাটাগরি লিখুন — রিয়েলটাইমে ফিল্টার হবে
+
+---
+
+### সেলস হিস্টরি
+
+নেভিগেশন থেকে **Sales History** ক্লিক করুন।
+
+সব বিলের তালিকা দেখাবে — বিল নম্বর, কাস্টমার, তারিখ, মোট। কাস্টমার নাম দিয়ে সার্চ করতে পারবেন। যেকোনো বিলের **View Invoice** ক্লিক করে বিস্তারিত দেখুন।
+
+---
+
+### সাপ্লায়ার (Admin)
+
+নেভিগেশন থেকে **Suppliers** ক্লিক করুন।
+
+- ফর্মে নাম, কোম্পানি, ফোন, ইমেইল, ঠিকানা দিন → Save
+- Edit / Delete বাটন দিয়ে সম্পাদনা বা মুছে ফেলুন
+  > ⚠️ কোনো স্টক পার্চেজ আছে এমন সাপ্লায়ার মোছা যাবে না
+- নাম বা কোম্পানি দিয়ে সার্চ করুন
+
+---
+
+### স্টক পার্চেজ (Admin)
+
+নেভিগেশন থেকে **Stock Purchases** ক্লিক করুন।
+
+নতুন স্টক আসলে এখানে রেকর্ড করুন:
+
+1. **Supplier** ড্রপডাউন থেকে সাপ্লায়ার বেছে নিন
+2. **Product** ড্রপডাউন থেকে পণ্য বেছে নিন (কতটুকু স্টক আছে দেখাবে)
+3. **Quantity** — কতটি মাল কিনলেন
+4. **Cost Price** — প্রতিটির কত টাকায় কিনলেন
+5. **Notes** — ঐচ্ছিক মন্তব্য (যেমন: "Invoice #১২৩")
+6. **Save Purchase** ক্লিক করুন
+
+পণ্যের স্টক স্বয়ংক্রিয়ভাবে বাড়বে।
+
+---
+
+### রিপোর্ট (Admin)
+
+নেভিগেশন থেকে **Reports** ক্লিক করুন।
+
+- **Start Date / End Date** দিয়ে নির্দিষ্ট সময়ের রিপোর্ট দেখুন
+- **Filter** ক্লিক করুন — সেই সময়ের মোট বিক্রয়, বিল সংখ্যা, গড় বিল দেখাবে
+- **Top Products** — সর্বোচ্চ রেভিনিউ আনা ১০টি পণ্য
+- **Top Customers** — সবচেয়ে বেশি কেনাকাটা করা ১০ জন কাস্টমার
+- **Clear** ক্লিক করলে ফিল্টার সরে যাবে এবং সব সময়ের ডেটা দেখাবে
+
+---
+
+### Django Admin Panel
+
+সুপারইউজার হলে `http://127.0.0.1:8000/admin/` থেকে সরাসরি ডেটাবেজ ম্যানেজ করা যাবে। নতুন ইউজার তৈরি, গ্রুপ অ্যাসাইন, ডেটা ম্যানুয়ালি সম্পাদনা — সব এখান থেকে করা যায়।
+
+---
+
+## ইউজার রোল ও পারমিশন
+
+সিস্টেমে দুই ধরনের ইউজার:
+
+| পেজ / ফিচার | Admin | Staff |
+|-------------|:-----:|:-----:|
+| ড্যাশবোর্ড | ✅ | ✅ |
+| নতুন বিল তৈরি | ✅ | ✅ |
+| সেলস হিস্টরি | ✅ | ✅ |
+| পণ্য ম্যানেজমেন্ট | ✅ | ❌ |
+| সাপ্লায়ার ম্যানেজমেন্ট | ✅ | ❌ |
+| স্টক পার্চেজ | ✅ | ❌ |
+| রিপোর্ট | ✅ | ❌ |
+
+**নতুন Staff ইউজার তৈরি করতে:**
+
+১. `http://127.0.0.1:8000/admin/` → Users → Add User
+২. Username ও Password দিন → Save
+৩. Staff ইউজার হলে কোনো গ্রুপ লাগবে না।
+৪. Admin হলে Groups-এ `Admin` যোগ করুন অথবা `Superuser status` চেক করুন।
+
+---
+
+## টেক স্ট্যাক
+
+| স্তর | প্রযুক্তি |
+|------|----------|
+| Backend | Django 6.0, Python 3.10+ |
+| REST API | Django REST Framework |
+| ডেটাবেজ | SQLite (ডিফল্ট) / MySQL (ঐচ্ছিক) |
+| PDF জেনারেশন | ReportLab |
+| ইমেইল | Django SMTP (Gmail সাপোর্ট) |
+| Frontend | Vanilla JavaScript, CSS |
+| চার্ট | Chart.js (CDN) |
+| অথেনটিকেশন | Django Session Auth |
+
+---
+
+## ডেটাবেস স্ট্রাকচার
 
 ```
 ┌─────────────┐        ┌───────────────┐        ┌──────────────┐
@@ -115,7 +455,6 @@ This system provides a complete point-of-sale and inventory management solution.
                       │        │ name          │
                       │        │ barcode       │
                       │        │ category      │
-                      │        │ description   │
                       │        │ price         │
                       │        │ stock_quantity│
                       │        └───────────────┘
@@ -123,501 +462,166 @@ This system provides a complete point-of-sale and inventory management solution.
 ┌─────────────┐        │        ┌───────────────┐
 │  Supplier   │        │        │ StockPurchase │
 │─────────────│        │        │───────────────│
-│supplier_id  │◄───────┼────────│ purchase_id   │
-│ name        │        │        │ supplier (FK) │
-│ company     │        │        │ product (FK)  │
-│ email       │        │        │ quantity      │
-│ phone       │        │        │ cost_price    │
-│ address     │        │        │ total_cost    │
-└─────────────┘        │        │ date          │
-                       │        │ notes         │
-                       │        └───────────────┘
-                       └─ (Bill.customer is optional FK)
+│ supplier_id │◄───────┘        │ purchase_id   │
+│ name        │                 │ supplier (FK) │
+│ company     │                 │ product (FK)  │
+│ email       │                 │ quantity      │
+│ phone       │                 │ cost_price    │
+│ address     │                 │ total_cost    │
+└─────────────┘                 │ date, notes   │
+                                └───────────────┘
 ```
 
-### Table Descriptions
-
-**Product** — Inventory items sold in bills. `stock_quantity` is adjusted automatically on every bill or stock purchase.
-
-**Customer** — Optional customer records. A bill can either link a `Customer` FK or store a free-text `customer_name`.
-
-**Bill** — Invoice header. Holds VAT%, discount amount, and the computed `total_amount`. Bills are ordered newest-first.
-
-**BillDetail** — One row per line item in a bill. `line_total = quantity × price`. Automatically adjusts product stock on save/delete.
-
-**Supplier** — Vendors who supply stock. Linked to `StockPurchase` records.
-
-**StockPurchase** — Records a batch of stock received from a supplier. `total_cost = quantity × cost_price`. Increases product stock on save, decreases on delete.
+**Bill.customer** — ঐচ্ছিক FK। যদি ওয়াক-ইন হয় তাহলে শুধু `customer_name` ফিল্ডে নাম থাকে।
 
 ---
 
-## API Endpoints
+## API রেফারেন্স
 
-All endpoints require a valid session (login first at `/login/`). All request/response bodies use JSON. List endpoints support query parameters for search/filtering.
+সব endpoint-এ লগইন থাকতে হবে। Request ও response JSON ফরম্যাটে।
 
 ### Authentication
 
-| Method | URL | Description |
-|--------|-----|-------------|
-| GET/POST | `/login/` | Login page (POST: `username`, `password`) |
-| GET | `/logout/` | Logout and redirect to login |
+| Method | URL | বিবরণ |
+|--------|-----|-------|
+| GET/POST | `/login/` | লগইন পেজ |
+| GET | `/logout/` | লগআউট |
 
 ### Products
 
-| Method | URL | Description |
-|--------|-----|-------------|
-| GET | `/api/products/` | List all products |
-| POST | `/api/products/` | Create a product |
-| GET | `/api/products/<product_id>/` | Get product detail |
-| PUT/PATCH | `/api/products/<product_id>/` | Update product |
-| DELETE | `/api/products/<product_id>/` | Delete product |
+| Method | URL | বিবরণ |
+|--------|-----|-------|
+| GET | `/api/products/` | সব পণ্যের তালিকা |
+| POST | `/api/products/` | নতুন পণ্য তৈরি |
+| GET | `/api/products/<id>/` | একটি পণ্যের বিস্তারিত |
+| PUT | `/api/products/<id>/` | পণ্য আপডেট |
+| DELETE | `/api/products/<id>/` | পণ্য মুছুন |
 
-**Query params:** `?search=<term>` (searches `name` and `category`)
+`?search=` দিয়ে নাম ও ক্যাটাগরি সার্চ করা যায়।
 
-**POST `/api/products/` — Request:**
+**POST request body:**
 ```json
 {
   "name": "Wireless Mouse",
   "barcode": "8901234567890",
   "category": "Electronics",
-  "description": "USB wireless mouse",
-  "price": "15.99",
-  "stock_quantity": 50
-}
-```
-
-**Response (201):**
-```json
-{
-  "product_id": 3,
-  "name": "Wireless Mouse",
-  "barcode": "8901234567890",
-  "category": "Electronics",
-  "description": "USB wireless mouse",
-  "price": "15.99",
+  "price": "350.00",
   "stock_quantity": 50
 }
 ```
 
 ### Customers
 
-| Method | URL | Description |
-|--------|-----|-------------|
-| GET | `/api/customers/` | List all customers |
-| POST | `/api/customers/` | Create a customer |
-| GET | `/api/customers/<customer_id>/` | Get customer detail |
-| PUT/PATCH | `/api/customers/<customer_id>/` | Update customer |
-| DELETE | `/api/customers/<customer_id>/` | Delete customer |
+| Method | URL | বিবরণ |
+|--------|-----|-------|
+| GET | `/api/customers/` | সব কাস্টমারের তালিকা |
+| POST | `/api/customers/` | নতুন কাস্টমার |
+| GET | `/api/customers/<id>/` | কাস্টমার বিস্তারিত |
+| PUT | `/api/customers/<id>/` | আপডেট |
+| DELETE | `/api/customers/<id>/` | মুছুন |
 
-**Query params:** `?search=<term>` (searches `name` and `email`)
-
-**POST `/api/customers/` — Request:**
-```json
-{
-  "name": "Alice Rahman",
-  "email": "alice@example.com",
-  "phone": "01711000001",
-  "address": "123 Main St, Dhaka"
-}
-```
+`?search=` দিয়ে নাম ও ইমেইল সার্চ করা যায়।
 
 ### Suppliers
 
-| Method | URL | Description |
-|--------|-----|-------------|
-| GET | `/api/suppliers/` | List all suppliers |
-| POST | `/api/suppliers/` | Create a supplier |
-| GET | `/api/suppliers/<supplier_id>/` | Get supplier detail |
-| PUT/PATCH | `/api/suppliers/<supplier_id>/` | Update supplier |
-| DELETE | `/api/suppliers/<supplier_id>/` | Delete supplier |
+| Method | URL | বিবরণ |
+|--------|-----|-------|
+| GET | `/api/suppliers/` | সব সাপ্লায়ারের তালিকা |
+| POST | `/api/suppliers/` | নতুন সাপ্লায়ার |
+| GET | `/api/suppliers/<id>/` | সাপ্লায়ার বিস্তারিত |
+| PUT | `/api/suppliers/<id>/` | আপডেট |
+| DELETE | `/api/suppliers/<id>/` | মুছুন (স্টক পার্চেজ থাকলে মোছা যাবে না) |
 
-**Query params:** `?search=<term>` (searches `name` and `company`)
+`?search=` দিয়ে নাম ও কোম্পানি সার্চ করা যায়।
 
 ### Stock Purchases
 
-| Method | URL | Description |
-|--------|-----|-------------|
-| GET | `/api/stock-purchases/` | List all stock purchases |
-| POST | `/api/stock-purchases/` | Record a new stock purchase |
-| GET | `/api/stock-purchases/<purchase_id>/` | Get purchase detail |
-| PUT/PATCH | `/api/stock-purchases/<purchase_id>/` | Update purchase |
-| DELETE | `/api/stock-purchases/<purchase_id>/` | Delete purchase |
+| Method | URL | বিবরণ |
+|--------|-----|-------|
+| GET | `/api/stock-purchases/` | সব পার্চেজের তালিকা |
+| POST | `/api/stock-purchases/` | নতুন পার্চেজ রেকর্ড |
+| GET | `/api/stock-purchases/<id>/` | পার্চেজ বিস্তারিত |
+| DELETE | `/api/stock-purchases/<id>/` | মুছুন |
 
-**Query params:** `?supplier_id=<id>`, `?product_id=<id>`
+`?supplier_id=` বা `?product_id=` দিয়ে ফিল্টার করা যায়।
 
-**POST `/api/stock-purchases/` — Request:**
+**POST request body:**
 ```json
 {
   "supplier": 1,
   "product": 3,
   "quantity": 100,
-  "cost_price": "9.50",
-  "notes": "Monthly restock"
-}
-```
-
-**Response (201):**
-```json
-{
-  "purchase_id": 12,
-  "supplier": 1,
-  "supplier_name": "Tech Wholesale Ltd",
-  "product": 3,
-  "product_name": "Wireless Mouse",
-  "quantity": 100,
-  "cost_price": "9.50",
-  "total_cost": "950.00",
-  "date": "2026-04-18T10:30:00Z",
+  "cost_price": "25.00",
   "notes": "Monthly restock"
 }
 ```
 
 ### Bills
 
-| Method | URL | Description |
-|--------|-----|-------------|
-| GET | `/api/bills/` | List all bills (newest first) |
-| POST | `/api/bills/` | Create a new bill |
-| GET | `/api/bills/<bill_id>/` | Get bill detail with line items |
+| Method | URL | বিবরণ |
+|--------|-----|-------|
+| GET | `/api/bills/` | সব বিলের তালিকা (নতুন আগে) |
+| POST | `/api/bills/` | নতুন বিল তৈরি |
+| GET | `/api/bills/<id>/` | বিলের বিস্তারিত (লাইন আইটেম সহ) |
 
-**POST `/api/bills/` — Request:**
+**POST request body:**
 ```json
 {
   "customer": 1,
   "customer_name": "",
-  "vat_percentage": "10.00",
-  "discount_amount": "5.00",
+  "vat_percentage": "5.00",
+  "discount_amount": "50.00",
   "details": [
-    {"product": 3, "quantity": 2, "price": "15.99"},
-    {"product": 5, "quantity": 1, "price": "49.00"}
+    {"product": 2, "quantity": 3, "price": "350.00"},
+    {"product": 5, "quantity": 1, "price": "1200.00"}
   ]
 }
 ```
 
-**Response (201):**
-```json
-{
-  "bill_id": 7,
-  "customer": 1,
-  "customer_name": "Alice Rahman",
-  "date": "2026-04-18T10:35:00Z",
-  "total_amount": "90.97",
-  "vat_percentage": "10.00",
-  "discount_amount": "5.00",
-  "details": [
-    {"id": 13, "product": 3, "product_name": "Wireless Mouse", "quantity": 2, "price": "15.99", "line_total": "31.98"},
-    {"id": 14, "product": 5, "product_name": "USB Hub", "quantity": 1, "price": "49.00", "line_total": "49.00"}
-  ]
-}
-```
+`customer` null হলে `customer_name` এ নাম দিন (ওয়াক-ইন)।
 
-**Error (400) — insufficient stock:**
+**Error response (স্টক কম থাকলে):**
 ```json
 {"details": ["Not enough stock for this product."]}
 ```
 
 ### Sales History
 
-| Method | URL | Description |
-|--------|-----|-------------|
-| GET | `/api/sales-history/` | List all bills (same as `/api/bills/` GET) |
+| Method | URL | বিবরণ |
+|--------|-----|-------|
+| GET | `/api/sales/` | সব বিলের তালিকা |
 
 ---
 
-## Setup & Installation
-
-### Prerequisites
-
-- Python 3.10+
-- pip
-- (Optional) MySQL 8+ or MariaDB 10.6+ if not using SQLite
-
-### Steps
-
-**1. Clone the repository**
-```bash
-git clone <repo-url>
-cd "billing system"
-```
-
-**2. Create and activate a virtual environment**
-```bash
-python -m venv venv
-source venv/bin/activate        # Linux/macOS
-venv\Scripts\activate           # Windows
-```
-
-**3. Install dependencies**
-```bash
-pip install -r requirements.txt
-```
-
-**4. Configure settings**
-
-Open `core/settings.py` and set your values (see [Configuration](#configuration) below).
-
-For SQLite (default), no database changes are needed. To use MySQL, update the `DATABASES` block.
-
-**5. Apply migrations**
-```bash
-python manage.py migrate
-```
-
-**6. Create a superuser**
-```bash
-python manage.py createsuperuser
-```
-
-**7. Create the Admin group and assign your superuser**
-```bash
-python manage.py shell
-```
-```python
-from django.contrib.auth.models import Group, User
-
-admin_group, _ = Group.objects.get_or_create(name='Admin')
-user = User.objects.get(username='your_superuser_username')
-user.groups.add(admin_group)
-```
-
-**8. Collect static files (for production)**
-```bash
-python manage.py collectstatic
-```
-
-**9. Run the development server**
-```bash
-python manage.py runserver
-```
-
-Open `http://127.0.0.1:8000/` — you will be redirected to the login page.
-
-### Optional: Using MySQL instead of SQLite
-
-Install the MySQL adapter:
-```bash
-pip install pymysql
-```
-
-In `core/settings.py`, replace the `DATABASES` block:
-```python
-DATABASES = {
-    'default': {
-        'ENGINE': 'django.db.backends.mysql',
-        'NAME': 'billing_db',
-        'USER': 'root',
-        'PASSWORD': os.environ.get('MYSQL_PASSWORD', ''),
-        'HOST': 'localhost',
-        'PORT': '3306',
-    }
-}
-```
-
-Create the database in MySQL first:
-```sql
-CREATE DATABASE billing_db CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-```
-
----
-
-## Configuration
-
-All configuration lives in `core/settings.py`.
-
-### Company Info (shown on invoices)
-```python
-COMPANY_NAME = 'Your Company Name'
-COMPANY_ADDRESS = '123 Business St, City'
-COMPANY_PHONE = '+880 1700 000000'
-COMPANY_EMAIL = 'info@yourcompany.com'
-```
-
-### Email (for sending invoices)
-```python
-EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
-EMAIL_HOST = 'smtp.gmail.com'
-EMAIL_PORT = 587
-EMAIL_USE_TLS = True
-EMAIL_HOST_USER = 'youremail@gmail.com'
-EMAIL_HOST_PASSWORD = os.environ.get('EMAIL_PASSWORD', '')
-```
-
-For Gmail, you must use an **App Password** (not your account password):
-1. Go to Google Account → Security → 2-Step Verification → App Passwords
-2. Create a new app password for "Mail"
-3. Set it as the `EMAIL_PASSWORD` environment variable:
-```bash
-export EMAIL_PASSWORD='your_app_password_here'
-```
-
-### Environment Variables Summary
-
-| Variable | Purpose |
-|----------|---------|
-| `SECRET_KEY` | Django secret key (set in production) |
-| `EMAIL_PASSWORD` | SMTP password for sending invoice emails |
-| `MYSQL_PASSWORD` | MySQL database password (if using MySQL) |
-
----
-
-## User Manual
-
-### Logging In
-
-Navigate to `http://127.0.0.1:8000/`. Enter your username and password. On success, you are taken to the dashboard.
-
-### Dashboard
-
-The dashboard shows:
-- **Today's Sales** — total amount billed today
-- **Total Sales** — all-time revenue
-- **Total Products** — number of products in inventory
-- **Total Customers** — number of customers in database
-- **Recent Bills** — last 5 invoices with customer name and amount
-- **Low Stock Alerts** — products with fewer than 10 units remaining
-- **Monthly Sales Chart** — bar chart of revenue by month
-
-### Products (Admin only)
-
-Go to **Products** in the sidebar.
-
-- **Add Product:** Fill in the form (Name, Barcode, Category, Description, Price, Stock) and click Save.
-- **Edit Product:** Click the Edit button on any row, modify fields, click Save.
-- **Delete Product:** Click the Delete button. The product must not be used in any bill (protected by database constraint).
-- **Search:** Type in the search box to filter by name or category.
-
-### Creating a Bill
-
-Go to **New Bill** in the sidebar.
-
-1. **Select or enter a customer** (optional) — type a name in the Customer field or leave blank for a walk-in sale.
-2. **Set VAT %** and **Discount** (optional).
-3. **Add products:**
-   - Type a product name or barcode in the search field — a dropdown will appear with matching products.
-   - Select a product with the mouse or arrow keys + Enter.
-   - Enter the quantity (defaults to 1).
-   - Click **Add Item** or press **Enter**.
-4. Repeat step 3 for each item.
-5. Review the invoice summary at the bottom.
-6. Click **Save Bill** or press **Ctrl+S**.
-
-**Keyboard Shortcuts:**
-
-| Shortcut | Action |
-|----------|--------|
-| F2 | Focus the barcode/product search field |
-| Enter | Add the current item to the invoice |
-| Ctrl+S | Save and submit the bill |
-| Esc | Clear the current item form |
-
-### Invoice Page
-
-After saving a bill, you are taken to the invoice view. From here you can:
-- **Print** — Click the Print button. The print layout hides navigation and shows a clean invoice with company header.
-- **Download PDF** — Click Download PDF to get a ReportLab-generated PDF.
-- **Email Invoice** — Enter a recipient email address and click Send. The PDF is attached automatically.
-
-### Customers (sidebar)
-
-View, add, edit, and delete customers. Search by name or email.
-
-### Suppliers (Admin only)
-
-View, add, edit, and delete suppliers. Used to track which vendor supplied each stock purchase.
-
-### Stock Purchases (Admin only)
-
-Go to **Stock Purchases** in the sidebar.
-
-1. Select a **Supplier** and **Product** from the dropdowns.
-2. Enter the **Quantity** received and **Cost Price** per unit.
-3. Add optional **Notes** (e.g., "Monthly restock, Invoice #INV-2026-04").
-4. Click **Record Purchase**.
-
-The product's `stock_quantity` increases automatically. Deleting a purchase will reduce the stock back.
-
-### Reports (Admin only)
-
-Go to **Reports** in the sidebar.
-
-- Use the **Start Date** and **End Date** filters to narrow results.
-- Click **Filter** to apply; **Clear** to reset.
-- View total sales, bill count, average bill value.
-- See the top 10 products by revenue and top 10 customers by total spend.
-
-### Django Admin
-
-Superusers can access `http://127.0.0.1:8000/admin/` to directly manage all database records, including users, groups, and all billing models.
-
----
-
-## Running Tests
+## টেস্ট রান করা
 
 ```bash
 python manage.py test billing
 ```
 
-The test suite contains **126 tests** across these classes:
-
-| Test Class | Coverage |
-|------------|----------|
-| `ProductModelTest` | Product creation, defaults, ordering |
-| `CustomerModelTest` | Customer creation and string representation |
-| `SupplierModelTest` | Supplier creation and string representation |
-| `BillModelTest` | Bill creation, `update_total()` with VAT and discount |
-| `BillDetailModelTest` | Stock reduction/restoration on save/delete |
-| `StockPurchaseModelTest` | Stock increase/decrease on save/delete |
-| `AuthenticationTest` | Login page, redirect for unauthenticated users |
-| `ProductAPITest` | CRUD via API, search, price validation |
-| `CustomerAPITest` | CRUD via API, search |
-| `SupplierAPITest` | CRUD via API, search |
-| `BillAPITest` | Bill creation with stock reduction, partial failure rollback |
-| `BillDetailAPITest` | Detail CRUD via API |
-| `StockPurchaseAPITest` | Purchase creation, stock update |
-| `InvalidDataTest` | Negative price, empty name, over-stock purchase, zero quantity |
-| `PageViewTest` | Dashboard, products, reports, suppliers pages with auth/role checks |
-
-Expected output:
+**প্রত্যাশিত ফলাফল:**
 ```
 Ran 126 tests in X.XXXs
 OK
 ```
 
+| টেস্ট ক্লাস | কী পরীক্ষা করে |
+|-------------|----------------|
+| `ProductModelTest` | পণ্য তৈরি, ডিফল্ট মান |
+| `BillModelTest` | বিল তৈরি, VAT ও ডিসকাউন্ট গণনা |
+| `BillDetailModelTest` | স্টক কমা/বাড়া |
+| `StockPurchaseModelTest` | পার্চেজে স্টক আপডেট |
+| `ProductAPITest` | CRUD, সার্চ, validation |
+| `BillAPITest` | বিল তৈরি, স্টক রোলব্যাক |
+| `PageViewTest` | পেজ লোড, অ্যাডমিন চেক |
+
 ---
 
-## Known Limitations
+## সীমাবদ্ধতা
 
-### Authentication & Security
-- No password reset flow (users must use Django admin to reset passwords).
-- No HTTPS enforcement — configure a reverse proxy (nginx + certbot) for production.
-- `DEBUG = True` in settings — set to `False` and configure `ALLOWED_HOSTS` before deploying.
-- `SECRET_KEY` is hardcoded in `settings.py` — move to an environment variable for production.
-
-### Stock Management
-- Stock validation runs at the model level (`BillDetail.save()`). Concurrent requests from two users selling the last unit simultaneously can theoretically both succeed — add `select_for_update()` for high-concurrency environments.
-- Deleting a `StockPurchase` reduces stock even if the stock was already partially consumed — no safeguard against going negative through this path.
-
-### Billing
-- Once a bill is created, its line items cannot be edited through the UI (API PATCH exists but no UI form).
-- No support for refunds or credit notes.
-- VAT is a single flat percentage applied to the whole bill — no per-item tax rates.
-- Currency is displayed as `$` (hardcoded in templates) — no multi-currency support.
-
-### Reports
-- Report charts are not implemented in the reports page (data is tabular only); the dashboard has a basic monthly chart.
-- No export to CSV or Excel from the reports page.
-
-### Email
-- Email sending is synchronous — large attachments or SMTP delays will block the request thread.
-- If the email fails, the system silently ignores the error (the invoice page reloads without a success/failure message).
-
-### PDF
-- PDF invoices are generated with basic ReportLab styling — no custom fonts, no company logo image in the PDF (only in the HTML print view).
-
-### API
-- No pagination on list endpoints — all records are returned in a single response. May be slow with large datasets.
-- No API versioning.
-
-### General
-- No multi-user audit trail (no record of which user created a bill).
-- No backup/restore mechanism built in — use database-level backups.
+- **পাসওয়ার্ড রিসেট নেই** — পাসওয়ার্ড ভুলে গেলে Django Admin থেকে রিসেট করতে হবে
+- **বিল এডিট নেই** — তৈরি করা বিলের লাইন আইটেম UI থেকে পরিবর্তন করা যাবে না
+- **রিফান্ড নেই** — ক্রেডিট নোট বা রিফান্ড সিস্টেম নেই
+- **পেজিনেশন নেই** — অনেক বেশি ডেটা হলে API একটু ধীর হতে পারে
+- **ইমেইল সিঙ্ক্রোনাস** — ইমেইল পাঠানো সময় পেজ কিছুক্ষণ আটকে থাকতে পারে
+- **প্রোডাকশনের জন্য:** `DEBUG = False`, `ALLOWED_HOSTS` সেট, `SECRET_KEY` পরিবর্তন করতে ভুলবেন না
