@@ -53,47 +53,63 @@ function getCsrf() {
 }
 
 async function loadSuppliers(search = '') {
-    const url = search ? `${API}?search=${encodeURIComponent(search)}` : API;
-    const res = await fetch(url, { headers: { 'X-CSRFToken': getCsrf() } });
-    const data = await res.json();
-    tbody.innerHTML = '';
-    (data.results || data).forEach(s => {
-        tbody.innerHTML += `<tr>
-            <td>${s.supplier_id}</td>
-            <td>${s.name}</td>
-            <td>${s.company || '-'}</td>
-            <td>${s.phone || '-'}</td>
-            <td>${s.email || '-'}</td>
-            <td>${s.address || '-'}</td>
-            <td>
-                <button onclick="editSupplier(${s.supplier_id})">Edit</button>
-                <button onclick="deleteSupplier(${s.supplier_id})" class="danger-button">Delete</button>
-            </td>
-        </tr>`;
-    });
+    try {
+        const url = search ? `${API}?search=${encodeURIComponent(search)}` : API;
+        const res = await fetch(url);
+        const data = await res.json();
+        tbody.innerHTML = '';
+        (data.results || data).forEach(s => {
+            tbody.innerHTML += `<tr>
+                <td>${s.supplier_id}</td>
+                <td>${s.name}</td>
+                <td>${s.company || '-'}</td>
+                <td>${s.phone || '-'}</td>
+                <td>${s.email || '-'}</td>
+                <td>${s.address || '-'}</td>
+                <td>
+                    <button onclick="editSupplier(${s.supplier_id})">Edit</button>
+                    <button onclick="deleteSupplier(${s.supplier_id})" class="danger-button">Delete</button>
+                </td>
+            </tr>`;
+        });
+    } catch (err) {
+        alert('Failed to load suppliers. Please refresh.');
+    }
 }
 
 form.addEventListener('submit', async (e) => {
     e.preventDefault();
     const id = supplierIdInput.value;
     const payload = {
-        name: document.getElementById('name').value,
-        company: document.getElementById('company').value,
-        phone: document.getElementById('phone').value,
-        email: document.getElementById('email').value,
-        address: document.getElementById('address').value,
+        name: document.getElementById('name').value.trim(),
+        company: document.getElementById('company').value.trim(),
+        phone: document.getElementById('phone').value.trim(),
+        email: document.getElementById('email').value.trim(),
+        address: document.getElementById('address').value.trim(),
     };
     const method = id ? 'PUT' : 'POST';
     const url = id ? `${API}${id}/` : API;
-    await fetch(url, {
-        method,
-        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': getCsrf() },
-        body: JSON.stringify(payload),
-    });
-    form.reset();
-    supplierIdInput.value = '';
-    formTitle.textContent = 'Add New Supplier';
-    loadSuppliers();
+    const btn = form.querySelector('button[type="submit"]');
+    btn.disabled = true; btn.textContent = 'Saving...';
+    try {
+        const res = await fetch(url, {
+            method,
+            headers: { 'Content-Type': 'application/json', 'X-CSRFToken': getCsrf() },
+            body: JSON.stringify(payload),
+        });
+        if (!res.ok) {
+            const err = await res.json().catch(() => ({}));
+            throw new Error(JSON.stringify(err));
+        }
+        form.reset();
+        supplierIdInput.value = '';
+        formTitle.textContent = 'Add New Supplier';
+        loadSuppliers();
+    } catch (err) {
+        alert('Error saving supplier: ' + err.message);
+    } finally {
+        btn.disabled = false; btn.textContent = 'Save Supplier';
+    }
 });
 
 async function editSupplier(id) {
@@ -110,8 +126,16 @@ async function editSupplier(id) {
 
 async function deleteSupplier(id) {
     if (!confirm('Delete this supplier?')) return;
-    await fetch(`${API}${id}/`, { method: 'DELETE', headers: { 'X-CSRFToken': getCsrf() } });
-    loadSuppliers();
+    try {
+        const res = await fetch(`${API}${id}/`, { method: 'DELETE', headers: { 'X-CSRFToken': getCsrf() } });
+        if (!res.ok) {
+            const err = await res.json().catch(() => ({}));
+            throw new Error(err[0] || err.detail || 'Delete failed');
+        }
+        loadSuppliers();
+    } catch (err) {
+        alert('Error: ' + err.message);
+    }
 }
 
 document.getElementById('cancel-edit').addEventListener('click', () => {

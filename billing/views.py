@@ -10,7 +10,9 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.db import models
 
+from django.db.models import ProtectedError
 from rest_framework import generics
+from rest_framework.exceptions import ValidationError as DRFValidationError
 from rest_framework.permissions import IsAuthenticated
 
 from reportlab.lib import colors
@@ -50,6 +52,12 @@ class ProductRetrieveUpdateDestroyAPIView(generics.RetrieveUpdateDestroyAPIView)
     serializer_class = ProductSerializer
     lookup_field = 'product_id'
     permission_classes = [IsAuthenticated]
+
+    def perform_destroy(self, instance):
+        try:
+            instance.delete()
+        except ProtectedError:
+            raise DRFValidationError('Cannot delete product used in bills or stock purchases.')
 
 
 class CustomerListCreateAPIView(generics.ListCreateAPIView):
@@ -128,6 +136,12 @@ class SupplierRetrieveUpdateDestroyAPIView(generics.RetrieveUpdateDestroyAPIView
     serializer_class = SupplierSerializer
     lookup_field = 'supplier_id'
     permission_classes = [IsAuthenticated]
+
+    def perform_destroy(self, instance):
+        try:
+            instance.delete()
+        except ProtectedError:
+            raise DRFValidationError('Cannot delete supplier with existing stock purchases.')
 
 
 # StockPurchase Views
