@@ -52,43 +52,65 @@ function getCsrf() {
     return document.cookie.split(';').map(c => c.trim()).find(c => c.startsWith('csrftoken='))?.split('=')[1] || '';
 }
 
+async function refreshProductDropdown() {
+    try {
+        const pRes = await fetch(PRODUCT_API);
+        const products = await pRes.json();
+        const pSelect = document.getElementById('product');
+        pSelect.innerHTML = '<option value="">-- Select Product --</option>';
+        (products.results || products).forEach(p => {
+            pSelect.innerHTML += `<option value="${p.product_id}">${p.name} (Stock: ${p.stock_quantity})</option>`;
+        });
+    } catch (err) {
+        alert('Failed to refresh product list.');
+    }
+}
+
 async function populateDropdowns() {
-    const [sRes, pRes] = await Promise.all([fetch(SUPPLIER_API), fetch(PRODUCT_API)]);
-    const suppliers = await sRes.json();
-    const products = await pRes.json();
+    try {
+        const [sRes, pRes] = await Promise.all([fetch(SUPPLIER_API), fetch(PRODUCT_API)]);
+        const suppliers = await sRes.json();
+        const products = await pRes.json();
 
-    const sSelect = document.getElementById('supplier');
-    (suppliers.results || suppliers).forEach(s => {
-        sSelect.innerHTML += `<option value="${s.supplier_id}">${s.name}${s.company ? ' - ' + s.company : ''}</option>`;
-    });
+        const sSelect = document.getElementById('supplier');
+        (suppliers.results || suppliers).forEach(s => {
+            sSelect.innerHTML += `<option value="${s.supplier_id}">${s.name}${s.company ? ' - ' + s.company : ''}</option>`;
+        });
 
-    const pSelect = document.getElementById('product');
-    (products.results || products).forEach(p => {
-        pSelect.innerHTML += `<option value="${p.product_id}">${p.name} (Stock: ${p.stock_quantity})</option>`;
-    });
+        const pSelect = document.getElementById('product');
+        (products.results || products).forEach(p => {
+            pSelect.innerHTML += `<option value="${p.product_id}">${p.name} (Stock: ${p.stock_quantity})</option>`;
+        });
+    } catch (err) {
+        alert('Failed to load suppliers/products. Please refresh.');
+    }
 }
 
 async function loadPurchases() {
-    const res = await fetch(PURCHASE_API);
-    const data = await res.json();
-    const tbody = document.getElementById('purchase-table-body');
-    tbody.innerHTML = '';
-    (data.results || data).forEach(p => {
-        const date = new Date(p.date).toLocaleString();
-        tbody.innerHTML += `<tr>
-            <td>${p.purchase_id}</td>
-            <td>${date}</td>
-            <td>${p.supplier_name}</td>
-            <td>${p.product_name}</td>
-            <td>${p.quantity}</td>
-            <td>৳${parseFloat(p.cost_price).toFixed(2)}</td>
-            <td>৳${parseFloat(p.total_cost).toFixed(2)}</td>
-            <td>${p.notes || '-'}</td>
-            <td>
-                <button onclick="deletePurchase(${p.purchase_id})" class="danger-button">Delete</button>
-            </td>
-        </tr>`;
-    });
+    try {
+        const res = await fetch(PURCHASE_API);
+        const data = await res.json();
+        const tbody = document.getElementById('purchase-table-body');
+        tbody.innerHTML = '';
+        (data.results || data).forEach(p => {
+            const date = new Date(p.date).toLocaleString();
+            tbody.innerHTML += `<tr>
+                <td>${p.purchase_id}</td>
+                <td>${date}</td>
+                <td>${p.supplier_name}</td>
+                <td>${p.product_name}</td>
+                <td>${p.quantity}</td>
+                <td>৳${parseFloat(p.cost_price).toFixed(2)}</td>
+                <td>৳${parseFloat(p.total_cost).toFixed(2)}</td>
+                <td>${p.notes || '-'}</td>
+                <td>
+                    <button onclick="deletePurchase(${p.purchase_id})" class="danger-button">Delete</button>
+                </td>
+            </tr>`;
+        });
+    } catch (err) {
+        alert('Failed to load purchases. Please refresh.');
+    }
 }
 
 const form = document.getElementById('purchase-form');
@@ -98,35 +120,47 @@ const purchaseIdInput = document.getElementById('purchase-id');
 form.addEventListener('submit', async (e) => {
     e.preventDefault();
     const payload = {
-        supplier: document.getElementById('supplier').value,
-        product: document.getElementById('product').value,
-        quantity: document.getElementById('quantity').value,
+        supplier: parseInt(document.getElementById('supplier').value),
+        product: parseInt(document.getElementById('product').value),
+        quantity: parseInt(document.getElementById('quantity').value),
         cost_price: document.getElementById('cost_price').value,
-        notes: document.getElementById('notes').value,
+        notes: document.getElementById('notes').value.trim(),
     };
-    await fetch(PURCHASE_API, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': getCsrf() },
-        body: JSON.stringify(payload),
-    });
-    form.reset();
-    purchaseIdInput.value = '';
-    formTitle.textContent = 'New Stock Purchase';
-    loadPurchases();
-    // Refresh product dropdown to show updated stock
-    document.getElementById('product').innerHTML = '<option value="">-- Select Product --</option>';
-    const pRes = await fetch(PRODUCT_API);
-    const products = await pRes.json();
-    const pSelect = document.getElementById('product');
-    (products.results || products).forEach(p => {
-        pSelect.innerHTML += `<option value="${p.product_id}">${p.name} (Stock: ${p.stock_quantity})</option>`;
-    });
+    const btn = form.querySelector('button[type="submit"]');
+    btn.disabled = true; btn.textContent = 'Saving...';
+    try {
+        const res = await fetch(PURCHASE_API, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'X-CSRFToken': getCsrf() },
+            body: JSON.stringify(payload),
+        });
+        if (!res.ok) {
+            const err = await res.json().catch(() => ({}));
+            throw new Error(JSON.stringify(err));
+        }
+        form.reset();
+        loadPurchases();
+        refreshProductDropdown();
+    } catch (err) {
+        alert('Error saving purchase: ' + err.message);
+    } finally {
+        btn.disabled = false; btn.textContent = 'Save Purchase';
+    }
 });
 
 async function deletePurchase(id) {
     if (!confirm('Delete this stock purchase? This will reduce the product stock.')) return;
-    await fetch(`${PURCHASE_API}${id}/`, { method: 'DELETE', headers: { 'X-CSRFToken': getCsrf() } });
-    loadPurchases();
+    try {
+        const res = await fetch(`${PURCHASE_API}${id}/`, { method: 'DELETE', headers: { 'X-CSRFToken': getCsrf() } });
+        if (!res.ok) {
+            const err = await res.json().catch(() => ({}));
+            throw new Error(err.detail || 'Delete failed');
+        }
+        loadPurchases();
+        refreshProductDropdown();
+    } catch (err) {
+        alert('Error: ' + err.message);
+    }
 }
 
 document.getElementById('cancel-edit').addEventListener('click', () => {
