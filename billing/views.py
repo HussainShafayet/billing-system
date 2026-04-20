@@ -182,9 +182,13 @@ def dashboard(request):
     })
 
 
+def is_admin(user):
+    return user.is_superuser or user.groups.filter(name='Admin').exists()
+
+
 @login_required
 def product_page(request):
-    if not request.user.groups.filter(name='Admin').exists():
+    if not is_admin(request.user):
         return redirect('dashboard')
     return render(request, 'billing/products.html', {'page_name': 'products'})
 
@@ -195,8 +199,13 @@ def new_bill_page(request):
 
 
 @login_required
+def sales_history_page(request):
+    return render(request, 'billing/sales_history.html', {'page_name': 'sales'})
+
+
+@login_required
 def reports_page(request):
-    if not request.user.groups.filter(name='Admin').exists():
+    if not is_admin(request.user):
         return redirect('dashboard')
 
     start_date = request.GET.get('start_date')
@@ -425,13 +434,13 @@ def logout_view(request):
 # Supplier & Stock Purchase page views
 @login_required
 def supplier_page(request):
-    if not request.user.groups.filter(name='Admin').exists():
+    if not is_admin(request.user):
         return redirect('dashboard')
     return render(request, 'billing/suppliers.html', {'page_name': 'suppliers'})
 
 
 @login_required
 def stock_purchase_page(request):
-    if not request.user.groups.filter(name='Admin').exists():
+    if not is_admin(request.user):
         return redirect('dashboard')
     return render(request, 'billing/stock_purchases.html', {'page_name': 'stock_purchases'})

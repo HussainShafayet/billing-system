@@ -170,10 +170,11 @@ async function renderSalesChart(monthlySales) {
 }
 
 async function initDashboardPage() {
-    // Get monthly sales data from template (passed via Django context)
     const monthlySales = JSON.parse(document.getElementById('monthly-sales-data')?.textContent || '[]');
     renderSalesChart(monthlySales);
 }
+
+async function renderSalesHistory() {
     const bills = await apiRequest(api.sales);
     const tbody = document.getElementById('sales-table-body');
     if (!tbody) return;
