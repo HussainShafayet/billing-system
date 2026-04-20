@@ -14,6 +14,7 @@ async function apiRequest(url, method = 'GET', body = null) {
         const error = await response.json().catch(() => ({}));
         throw new Error(error.detail || 'API request failed');
     }
+    if (response.status === 204) return null;
     return response.json();
 }
 
@@ -68,7 +69,7 @@ async function editProduct(productId) {
     setValue('product-id', product.product_id);
     setValue('name', product.name);
     setValue('barcode', product.barcode || '');
-    setValue('category', product.category);
+    setValue('category', product.category || '');
     setValue('price', product.price);
     setValue('stock_quantity', product.stock_quantity);
     document.getElementById('product-form-title').textContent = 'Edit Product';
@@ -98,21 +99,33 @@ async function saveProduct(event) {
         alert('Please fill in valid product details.');
         return;
     }
-    if (productId) {
-        await apiRequest(`${api.products}${productId}/`, 'PUT', productData);
-    } else {
-        await apiRequest(api.products, 'POST', productData);
+    const btn = event.target.querySelector('button[type="submit"]');
+    if (btn) { btn.disabled = true; btn.textContent = 'Saving...'; }
+    try {
+        if (productId) {
+            await apiRequest(`${api.products}${productId}/`, 'PUT', productData);
+        } else {
+            await apiRequest(api.products, 'POST', productData);
+        }
+        resetProductForm();
+        const search = document.getElementById('search')?.value || '';
+        renderProductTable(await loadProducts(search));
+    } catch (err) {
+        alert('Error saving product: ' + err.message);
+    } finally {
+        if (btn) { btn.disabled = false; btn.textContent = 'Save Product'; }
     }
-    resetProductForm();
-    const search = document.getElementById('search')?.value || '';
-    renderProductTable(await loadProducts(search));
 }
 
 async function deleteProduct(productId) {
     if (!confirm('Delete this product?')) return;
-    await apiRequest(`${api.products}${productId}/`, 'DELETE');
-    const search = document.getElementById('search')?.value || '';
-    renderProductTable(await loadProducts(search));
+    try {
+        await apiRequest(`${api.products}${productId}/`, 'DELETE');
+        const search = document.getElementById('search')?.value || '';
+        renderProductTable(await loadProducts(search));
+    } catch (err) {
+        alert('Error deleting product: ' + err.message);
+    }
 }
 
 async function initProductPage() {
