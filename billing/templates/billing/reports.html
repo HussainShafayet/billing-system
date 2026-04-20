@@ -63,7 +63,7 @@
         <tbody>
             {% for customer in customer_sales %}
             <tr>
-                <td>{{ customer.customer_name }}</td>
+                <td>{{ customer.display_name }}</td>
                 <td>৳{{ customer.total_spent|floatformat:2 }}</td>
                 <td>{{ customer.bill_count }}</td>
             </tr>

@@ -218,10 +218,16 @@ def reports_page(request):
     end_date = request.GET.get('end_date')
 
     bills = Bill.objects.all()
-    if start_date:
-        bills = bills.filter(date__date__gte=start_date)
-    if end_date:
-        bills = bills.filter(date__date__lte=end_date)
+    try:
+        if start_date:
+            bills = bills.filter(date__date__gte=start_date)
+        if end_date:
+            bills = bills.filter(date__date__lte=end_date)
+        bills.count()  # force evaluation to catch invalid date errors early
+    except Exception:
+        start_date = None
+        end_date = None
+        bills = Bill.objects.all()
 
     total_sales = bills.aggregate(total=Sum('total_amount'))['total'] or 0
     total_bills = bills.count()
@@ -234,9 +240,15 @@ def reports_page(request):
         total_revenue=Sum('line_total')
     ).order_by('-total_revenue')[:10]
 
+    from django.db.models import Case, When, F
     customer_sales = Bill.objects.filter(
         bill_id__in=bills.values('bill_id')
-    ).values('customer_name').annotate(
+    ).annotate(
+        display_name=Case(
+            When(customer__isnull=False, then=F('customer__name')),
+            default=F('customer_name'),
+        )
+    ).values('display_name').annotate(
         total_spent=Sum('total_amount'),
         bill_count=Count('bill_id')
     ).order_by('-total_spent')[:10]
