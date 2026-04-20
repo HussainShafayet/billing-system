@@ -206,7 +206,7 @@ def new_bill_page(request):
 
 @login_required
 def sales_history_page(request):
-    return render(request, 'billing/sales_history.html', {'page_name': 'sales'})
+    return render(request, 'billing/sales_history.html', {'page_name': 'sales-history'})
 
 
 @login_required

@@ -50,7 +50,12 @@ class BillDetailSerializer(serializers.ModelSerializer):
 
 class BillSerializer(serializers.ModelSerializer):
     details = BillDetailSerializer(many=True, read_only=True)
-    customer_name = serializers.CharField(source='customer.name', read_only=True)
+    customer_name = serializers.SerializerMethodField()
+
+    def get_customer_name(self, obj):
+        if obj.customer:
+            return obj.customer.name
+        return obj.customer_name or '-'
 
     class Meta:
         model = Bill
